@@ -1,0 +1,119 @@
+"""Dataset manifest: the reproducibility source of truth.
+
+Large raw files are NOT committed to Git. Instead, ``data/manifests/
+datasets.lock.yaml`` records, for each dataset, its source/accession, URL,
+SHA-256 checksum, size, assembly, modality, and labels. The pipeline and CI
+verify downloaded files against this lock so that "the same inputs" is a
+checkable, auditable claim rather than a hope.
+
+This module loads and validates that manifest. It is dependency-light (PyYAML +
+stdlib) so it can run in CI without the heavy stack.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Optional
+
+import yaml
+
+__all__ = ["DatasetEntry", "DatasetManifest", "sha256_file"]
+
+
+def sha256_file(path: str | Path, chunk: int = 1 << 20) -> str:
+    """Stream a file and return its hex SHA-256 (memory-safe for large files)."""
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        while True:
+            buf = fh.read(chunk)
+            if not buf:
+                break
+            h.update(buf)
+    return h.hexdigest()
+
+
+@dataclass
+class DatasetEntry:
+    """One dataset's reproducibility record."""
+
+    name: str
+    source: str = ""
+    accession: str = ""
+    url: str = ""
+    sha256: str = ""
+    bytes: int = 0
+    assembly: str = ""          # "GRCh38" | "hg19" | ""
+    modality: list[str] = field(default_factory=list)
+    reference_labels: list[str] = field(default_factory=list)
+    license: str = ""
+    citation: str = ""
+    retrieved: str = ""
+    local_path: str = ""        # path relative to repo root, filled at runtime
+
+    def is_locked(self) -> bool:
+        return bool(self.sha256) and bool(self.accession or self.url)
+
+
+@dataclass
+class DatasetManifest:
+    """A collection of :class:`DatasetEntry` keyed by name."""
+
+    entries: dict[str, DatasetEntry] = field(default_factory=dict)
+    root: Path = field(default_factory=lambda: Path("."))
+
+    # -- load / save ----------------------------------------------------- #
+    @classmethod
+    def load(cls, path: str | Path, root: str | Path | None = None) -> "DatasetManifest":
+        path = Path(path)
+        root = Path(root) if root is not None else path.parent.parent.parent
+        with path.open("r", encoding="utf-8") as fh:
+            doc = yaml.safe_load(fh) or {}
+        manifest = cls(root=root)
+        for name, rec in (doc.get("datasets") or {}).items():
+            manifest.entries[name] = DatasetEntry(name=name, **(rec or {}))
+        return manifest
+
+    def save(self, path: str | Path) -> None:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        doc = {"datasets": {}}
+        for name, e in sorted(self.entries.items()):
+            doc["datasets"][name] = {
+                k: v
+                for k, v in e.__dict__.items()
+                if k not in ("name", "local_path") and v not in ("", [], 0, None)
+            }
+        with path.open("w", encoding="utf-8") as fh:
+            yaml.safe_dump(doc, fh, sort_keys=True, default_flow_style=False)
+
+    # -- access ---------------------------------------------------------- #
+    def get(self, name: str) -> DatasetEntry:
+        if name not in self.entries:
+            raise KeyError(f"unknown dataset: {name!r}; known: {sorted(self.entries)}")
+        return self.entries[name]
+
+    def names(self) -> list[str]:
+        return sorted(self.entries)
+
+    def resolve_local(self, name: str) -> Path:
+        """Return the on-disk path for a dataset, relative to the repo root."""
+        e = self.get(name)
+        rel = e.local_path or f"data/raw/{name}"
+        return (self.root / rel)
+
+    # -- verification ---------------------------------------------------- #
+    def verify(self, name: str) -> bool:
+        """Check a downloaded file against its locked SHA-256. Returns True if
+        the file is present and matches; False otherwise (missing or mismatch)."""
+        e = self.get(name)
+        path = self.resolve_local(name)
+        if not path.exists():
+            return False
+        if not e.sha256:
+            return False  # not locked -> cannot verify
+        return sha256_file(path) == e.sha256
+
+    def verify_all(self) -> dict[str, bool]:
+        return {name: self.verify(name) for name in self.names()}

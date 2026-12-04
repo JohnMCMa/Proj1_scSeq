@@ -1,0 +1,19 @@
+name: scseqfm
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - numpy>=1.26
+  - pandas>=2.0
+  - scipy>=1.11
+  - scikit-learn>=1.3
+  - pytest>=7.0
+  - pyyaml>=6.0
+  - pip
+  - pip:
+      # Heavy ML stack — install via environment.yml or Docker for full pipeline
+      # scvi-tools>=1.0        # uncomment when scVI/totalVI is needed
+      # geneformer>=0.1        # uncomment when Geneformer is needed
+      # celltypist>=1.0        # uncomment when CellTypist is needed
+      - -e .

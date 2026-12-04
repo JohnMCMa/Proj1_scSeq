@@ -1,0 +1,77 @@
+# Dataset manifest: reproducibility source of truth
+#
+# This file records, for each dataset, its source, accession, URL, SHA-256
+# checksum, size, assembly, modality, and labels. Large raw files are NOT
+# committed to Git; this manifest is the auditable record of "what exact inputs
+# produced these results."
+#
+# Populate the TODO fields as you acquire data. The pipeline verifies checksums
+# before processing, so "the same inputs" becomes a checkable claim.
+
+datasets:
+  hao2021_pbmc_multimodal:
+    source: "Hao et al. 2021 multimodal PBMC reference (CITE-seq)"
+    accession: "TODO: confirm accession (e.g., GEO GSE164388 or 10x Genomics)"
+    url: "TODO: direct download URL"
+    sha256: ""  # populate via: python scripts/lock_dataset.py --dataset hao2021_pbmc_multimodal
+    bytes: 0
+    assembly: "GRCh38"
+    modality:
+      - rna
+      - adt
+    reference_labels:
+      - l1
+      - l2
+      - protein_gated_cd4
+      - protein_gated_cd8
+      - protein_gated_naive_memory
+      - protein_gated_nk
+      - protein_gated_b
+    license: "TODO: confirm (10x Genomics / paper supplementary)"
+    citation: "Hao et al. 2021, bioRxiv / Nature Immunology"
+    retrieved: ""
+
+  cellxgene_rna_1:
+    source: "CELLxGENE Census"
+    accession: "TODO: confirm dataset ID"
+    url: "TODO"
+    sha256: ""
+    bytes: 0
+    assembly: "GRCh38"
+    modality:
+      - rna
+    reference_labels:
+      - cell_type
+    license: "TODO"
+    citation: "CELLxGENE"
+    retrieved: ""
+
+  cellxgene_rna_2:
+    source: "CELLxGENE Census"
+    accession: "TODO"
+    url: "TODO"
+    sha256: ""
+    bytes: 0
+    assembly: "GRCh38"
+    modality:
+      - rna
+    reference_labels:
+      - cell_type
+    license: "TODO"
+    citation: "CELLxGENE"
+    retrieved: ""
+
+  car_t_gse151511:
+    source: "GSE151511 (Nature Medicine 2020 CAR-T infusion products)"
+    accession: "GSE151511"
+    url: "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE151511"
+    sha256: ""
+    bytes: 0
+    assembly: "hg19"
+    modality:
+      - rna
+    reference_labels:
+      - response  # stretch task: relate embedding cell states to response
+    license: "TODO: confirm GEO access terms"
+    citation: "Nature Medicine 2020"
+    retrieved: ""

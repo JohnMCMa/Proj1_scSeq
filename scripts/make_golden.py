@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Generate the small golden reference fixtures used by the pytest suite.
+
+These fixtures are tiny and synthetic, committed to Git, and serve as the
+regression snapshot: if a code change alters deterministic outputs, the golden
+tests fail. Re-run this script *intentionally* (and commit the diff) when the
+scientific spec changes the expected behavior — never as a way to "make tests
+pass" after an accidental regression.
+
+Usage:
+    python scripts/make_golden.py
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+# make the src package importable without installation
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from scseqfm.core import run_pipeline, log1p_normalize, deterministic_embed  # noqa: E402
+from scseqfm.harmonize import GeneMapping  # noqa: E402
+
+GOLDEN = ROOT / "tests" / "golden"
+
+
+def _counts_matrix(n_cells: int = 12, n_genes: int = 8, seed: int = 7) -> pd.DataFrame:
+    """A small, deterministic synthetic counts matrix with gene symbols."""
+    rng = np.random.default_rng(seed)
+    genes = ["CD3D", "CD3E", "CD4", "CD8A", "CD19", "MS4A1", "NKG7", "CD14"]
+    # Poisson-ish counts with a few zero cells to exercise edge cases
+    counts = rng.poisson(lam=3.0, size=(n_cells, n_genes)).astype(float)
+    # inject a couple of structural zeros (empty cells / dropouts)
+    counts[0, :] = 0.0
+    counts[3, 2] = 0.0
+    df = pd.DataFrame(counts, columns=genes)
+    df.index = [f"cell_{i:03d}" for i in range(n_cells)]
+    return df
+
+
+def main() -> None:
+    GOLDEN.mkdir(parents=True, exist_ok=True)
+    (GOLDEN / "expected").mkdir(parents=True, exist_ok=True)
+
+    # 1) input counts (CSV with a header row of gene symbols)
+    counts = _counts_matrix()
+    counts.to_csv(GOLDEN / "input_counts.csv")
+
+    # 2) gene mapping table (symbol -> ensembl) for harmonization tests
+    mapping_rows = [
+        ("CD3D", "ENSG00000167286"),
+        ("CD3E", "ENSG00000198851"),
+        ("CD4", "ENSG00000010610"),
+        ("CD8A", "ENSG00000153563"),
+        ("CD19", "ENSG00000177455"),
+        ("MS4A1", "ENSG00000156738"),
+        ("NKG7", "ENSG00000105374"),
+        ("CD14", "ENSG00000170458"),
+    ]
+    with (GOLDEN / "gene_mapping.tsv").open("w") as fh:
+        fh.write("symbol\tembl\n")  # 'embl' accepted as an alias for 'ensembl'
+        for s, e in mapping_rows:
+            fh.write(f"{s}\t{e}\n")
+
+    # 3) run the pipeline on the golden input and snapshot the outputs
+    summary = run_pipeline(GOLDEN / "input_counts.csv", GOLDEN / "expected", n_components=3)
+    print("pipeline summary:", json.dumps(summary, indent=2))
+
+    # 4) donor/study label fixture for split tests
+    donors = ["D1", "D1", "D2", "D2", "D3", "D3", "D4", "D4", "D5", "D5", "D6", "D6"]
+    studies = ["S1"] * 6 + ["S2"] * 6
+    pd.DataFrame({"donor": donors, "study": studies}).to_csv(
+        GOLDEN / "split_labels.csv", index=False
+    )
+
+    # 5) metrics fixture: known labels + probabilities for cross-checking
+    y_true = np.array([0, 0, 1, 1, 2, 2, 0, 1])
+    # a deliberately miscalibrated but deterministic probability matrix
+    y_prob = np.array([
+        [0.7, 0.2, 0.1],
+        [0.6, 0.3, 0.1],
+        [0.1, 0.8, 0.1],
+        [0.2, 0.6, 0.2],
+        [0.1, 0.1, 0.8],
+        [0.1, 0.2, 0.7],
+        [0.5, 0.3, 0.2],
+        [0.3, 0.5, 0.2],
+    ])
+    np.savez(GOLDEN / "metrics_fixture.npz", y_true=y_true, y_prob=y_prob)
+
+    print("golden fixtures written to", GOLDEN)
+
+
+if __name__ == "__main__":
+    main()
