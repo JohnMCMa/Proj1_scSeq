@@ -22,6 +22,8 @@ from typing import Iterator, Sequence
 import numpy as np
 import pandas as pd
 
+from .config import SEED
+
 __all__ = ["donor_split", "study_split", "SplitAssignment"]
 
 
@@ -60,7 +62,7 @@ def _as_array(x: Sequence | np.ndarray | pd.Series) -> np.ndarray:
 def donor_split(
     donor_ids: Sequence[str] | np.ndarray,
     test_fraction: float = 0.2,
-    seed: int = 0,
+    seed: int = SEED,
     min_donors_per_side: int = 1,
 ) -> SplitAssignment:
     """Split cells into train/test such that no donor appears on both sides.
@@ -105,7 +107,7 @@ def donor_split(
 
 def study_split(
     study_ids: Sequence[str] | np.ndarray,
-    seed: int = 0,
+    seed: int = SEED,
     holdout_studies: int = 1,
 ) -> Iterator[SplitAssignment]:
     """Leave-one-(or-more)-study-out splitter.

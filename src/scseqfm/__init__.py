@@ -11,6 +11,8 @@ from .core import (
     deterministic_embed,
     run_pipeline,
 )
+from .config import SEED, POSTERIOR_THRESHOLD
+from .gating import GateResult, gate_marker, gate_panel
 
 __version__ = "0.1.0"
 
@@ -19,5 +21,10 @@ __all__ = [
     "log1p_normalize",
     "deterministic_embed",
     "run_pipeline",
+    "SEED",
+    "POSTERIOR_THRESHOLD",
+    "GateResult",
+    "gate_marker",
+    "gate_panel",
     "__version__",
 ]

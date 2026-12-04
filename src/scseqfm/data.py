@@ -51,6 +51,8 @@ class DatasetEntry:
     citation: str = ""
     retrieved: str = ""
     local_path: str = ""        # path relative to repo root, filled at runtime
+    ingest_format: str = ""     # "10x_mtx_tar" | "h5ad" | "" — dispatch key for the ingest stage
+    notes: str = ""             # free-form provenance notes (structure, quirks)
 
     def is_locked(self) -> bool:
         return bool(self.sha256) and bool(self.accession or self.url)
@@ -87,6 +89,11 @@ class DatasetManifest:
             }
         with path.open("w", encoding="utf-8") as fh:
             yaml.safe_dump(doc, fh, sort_keys=True, default_flow_style=False)
+
+    # -- ingest format dispatch ------------------------------------------- #
+    def ingest_format(self, name: str) -> str:
+        """Return the ingest format for a dataset ("10x_mtx_tar", "h5ad", ...)."""
+        return self.get(name).ingest_format or "h5ad"
 
     # -- access ---------------------------------------------------------- #
     def get(self, name: str) -> DatasetEntry:

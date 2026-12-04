@@ -16,7 +16,7 @@ process ingest {
 
     output:
     path("${outdir}/*.h5ad"), emit: matrices
-    path("${outdir}/*_labels.csv"), emit: labels
+    path("${outdir}/sample_metadata.csv"), emit: labels
 
     script:
     """
@@ -28,13 +28,16 @@ process ingest {
     manifest = DatasetManifest.load("${manifest_path}")
     outdir = Path("${outdir}")
     outdir.mkdir(parents=True, exist_ok=True)
+    meta_rows = []
 
     for name in manifest.names():
         entry = manifest.get(name)
+        fmt = manifest.ingest_format(name)
         local = manifest.resolve_local(name)
 
         if not local.exists():
-            print(f"ERROR: {local} not found. Download via manifest URL.", file=sys.stderr)
+            print(f"ERROR: {local} not found. Download via manifest URL "
+                  f"({entry.url or 'see docs/DATA.md'}).", file=sys.stderr)
             sys.exit(1)
 
         if entry.sha256:
@@ -46,9 +49,54 @@ process ingest {
         else:
             print(f"WARN: {name} has no locked checksum — cannot verify")
 
-        # TODO: convert raw format to h5ad; for now copy through
-        import shutil
-        shutil.copy2(local, outdir / f"{name}.h5ad")
+        if fmt == "10x_mtx_tar":
+            # Nested structure: outer tar -> per-sample tar.gz
+            # (e.g. GSM4579891_ac01_bc_matrix.tar.gz) -> mtx files.
+            # Each inner tarball holds ONE patient/sample; the scanpy prefix
+            # for read_10x_mtx is the sample code with a trailing underscore
+            # (e.g. "ac01_").
+            import tarfile
+            import scanpy as sc
+
+            samples_dir = outdir / "samples" / name
+            samples_dir.mkdir(parents=True, exist_ok=True)
+            with tarfile.open(local) as outer:
+                for member in outer.getmembers():
+                    if not member.name.endswith(".tar.gz"):
+                        continue
+                    # extract inner tarball
+                    inner_path = samples_dir / Path(member.name).name
+                    with outer.extractfile(member) as src, open(inner_path, "wb") as dst:
+                        dst.write(src.read())
+                    # inner tarball contains the mtx files for one sample
+                    with tarfile.open(inner_path) as inner:
+                        inner.extractall(samples_dir)
+                    inner_path.unlink()  # remove intermediate tar.gz
+
+            # each extracted directory is a 10x mtx matrix directory
+            for sample_dir in sorted(samples_dir.iterdir()):
+                if not sample_dir.is_dir():
+                    continue
+                # sample code = directory name minus any GSM prefix, e.g. "ac01"
+                sample_code = sample_dir.name.split("_")[-1] if "_" in sample_dir.name else sample_dir.name
+                adata = sc.read_10x_mtx(sample_dir, prefix=sample_code + "_", var_names="gene_symbols")
+                adata.obs_names_make_unique()
+                adata.obs["sample"] = sample_code
+                adata.obs["dataset"] = name
+                adata.write_h5ad(outdir / f"{name}__{sample_code}.h5ad")
+                meta_rows.append({"dataset": name, "sample": sample_code,
+                                  "n_cells": adata.n_obs, "n_genes": adata.n_vars})
+        else:
+            # default: copy through (h5ad or other formats handled downstream)
+            import shutil
+            shutil.copy2(local, outdir / f"{name}.h5ad")
+            meta_rows.append({"dataset": name, "sample": "", "n_cells": "", "n_genes": ""})
+
+    # sample metadata table: the unit for donor/study splits and the
+    # CAR-T response-label join (sample -> donor mapping to be confirmed
+    # from GEO sample characteristics)
+    import pandas as pd
+    pd.DataFrame(meta_rows).to_csv(outdir / "sample_metadata.csv", index=False)
     """
 }
 

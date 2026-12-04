@@ -36,6 +36,7 @@ __all__ = [
     "shared_gene_space",
     "marker_report",
     "KEY_MARKERS",
+    "ADT_MARKERS",
 ]
 
 # Canonical immunology markers used for the dropout report. Extend as the spec
@@ -51,6 +52,21 @@ KEY_MARKERS: tuple[str, ...] = (
     "HBB", "HBA1",                 # erythrocyte
     "FOXP3", "IL2RA",              # Treg
     "GNLY", "GZMB", "PRF1",        # cytotoxic
+)
+
+# Canonical ADT (protein) marker panel for the CITE-seq gating stage.
+# The Hao et al. 2021 reference has up to 228 antibodies; the exact panel used
+# must be confirmed against the source data and this list extended. These are
+# the markers the spec names for protein-alone gating (CD4/CD8, naive/memory,
+# NK, B) plus the standard lineage markers used to audit dropout.
+ADT_MARKERS: tuple[str, ...] = (
+    "CD3", "CD3D", "CD4", "CD8A",       # T cells / CD4 vs CD8
+    "CD19", "MS4A1",                      # B cells
+    "NCAM1", "CD56",                       # NK cells
+    "CD14", "CD16",                         # monocytes
+    "CCR7", "CD45RA", "CD45RO",         # naive vs memory (T)
+    "CD62L", "CD27",                          # naive/memory (secondary)
+    "FOXP3", "CD25",                          # Treg
 )
 
 

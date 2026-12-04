@@ -64,8 +64,8 @@ datasets:
   car_t_gse151511:
     source: "GSE151511 (Nature Medicine 2020 CAR-T infusion products)"
     accession: "GSE151511"
-    url: "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE151511"
-    sha256: ""
+    url: "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE151nnn/GSE151511/suppl/GSE151511%5FRAW%2Etar"
+    sha256: ""  # populate via: python scripts/lock_dataset.py --dataset car_t_gse151511 --path data/raw/GSE151511_RAW.tar
     bytes: 0
     assembly: "hg19"
     modality:
@@ -75,3 +75,12 @@ datasets:
     license: "TODO: confirm GEO access terms"
     citation: "Nature Medicine 2020"
     retrieved: ""
+    ingest_format: "10x_mtx_tar"
+    notes: >
+      Nested tarball: the outer GSE151511_RAW.tar contains 24 gzipped tarballs
+      named GSM45798xx_acNN_bc_matrix.tar.gz; each inner tarball holds the 10x
+      mtx files (matrix.mtx, barcodes.tsv, features/genes) for ONE patient.
+      Read each with scanpy.read_10x_mtx(dir, prefix="acNN_") — the prefix is
+      the sample code with a trailing underscore. Sample->donor mapping and
+      response labels must come from GEO sample characteristics (not in the
+      matrix files); record that mapping in data/curated/car_t_samples.csv.

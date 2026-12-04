@@ -34,10 +34,20 @@ Large raw files are **not committed to Git**. Instead, `data/manifests/datasets.
 - **Source:** GEO GSE151511 (Nature Medicine 2020).
 - **Modality:** RNA (hg19-based).
 - **Labels:** response (stretch: relate embedding cell states to clinical outcome).
+- **Structure (confirmed):** the download is a **tarball of tarballs**:
+  - Outer: `GSE151511_RAW.tar`
+  - Inside: 24 gzipped tarballs named `GSM45798xx_acNN_bc_matrix.tar.gz` — one per patient/sample.
+  - Inside each: the 10x mtx files (`matrix.mtx`, `barcodes.tsv`, `features.tsv`/`genes.tsv`) for that sample.
+  - Read each sample with `scanpy.read_10x_mtx(dir, prefix="acNN_")` — the prefix is the sample code **with a trailing underscore**.
 - **Acquisition:**
-  - Download from GEO: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE151511
+  - Download: `https://ftp.ncbi.nlm.nih.gov/geo/series/GSE151nnn/GSE151511/suppl/GSE151511%5FRAW%2Etar`
+  - Lock the outer tarball checksum:
+    ```bash
+    python scripts/lock_dataset.py --dataset car_t_gse151511 --path data/raw/GSE151511_RAW.tar
+    ```
+  - The Nextflow ingest stage (`ingest_format: 10x_mtx_tar`) handles the nested extraction and per-sample `read_10x_mtx` automatically.
   - The matrices are hg19-based; harmonization maps them to Ensembl IDs via the shared gene mapping table (no realignment needed).
-  - Lock checksums after download.
+  - **Sample→donor mapping and response labels are NOT in the matrix files** — pull them from GEO sample characteristics and record in `data/curated/car_t_samples.csv`. Until then, donor-level splitting on this dataset is sample-level only.
 
 ## Gene mapping table
 

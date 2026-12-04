@@ -20,7 +20,7 @@ params {
     outdir         = "${projectDir}/results"
     gene_mapping   = "${projectDir}/data/reference/gene_mapping.tsv"
     n_components    = 50
-    seed           = 0
+    seed           = 20200208  // project-wide seed policy (scseqfm.config.SEED)
     test_fraction  = 0.2
     max_memory     = "16.GB"
     max_cpus       = 4

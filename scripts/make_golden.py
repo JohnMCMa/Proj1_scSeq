@@ -26,11 +26,12 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from scseqfm.core import run_pipeline, log1p_normalize, deterministic_embed  # noqa: E402
 from scseqfm.harmonize import GeneMapping  # noqa: E402
+from scseqfm.config import SEED  # noqa: E402
 
 GOLDEN = ROOT / "tests" / "golden"
 
 
-def _counts_matrix(n_cells: int = 12, n_genes: int = 8, seed: int = 7) -> pd.DataFrame:
+def _counts_matrix(n_cells: int = 12, n_genes: int = 8, seed: int = SEED) -> pd.DataFrame:
     """A small, deterministic synthetic counts matrix with gene symbols."""
     rng = np.random.default_rng(seed)
     genes = ["CD3D", "CD3E", "CD4", "CD8A", "CD19", "MS4A1", "NKG7", "CD14"]
@@ -93,6 +94,32 @@ def main() -> None:
         [0.3, 0.5, 0.2],
     ])
     np.savez(GOLDEN / "metrics_fixture.npz", y_true=y_true, y_prob=y_prob)
+
+    # 6) gating fixture: synthetic bimodal ADT channels (protein +/- structure)
+    #    generated with the project seed so the fixture is reproducible.
+    #    Real ADT counts are non-negative, so clip at 0 (log1p of < -1 is NaN).
+    rng = np.random.default_rng(SEED)
+    n_neg, n_pos = 150, 100
+    # channel A: clean separation (easy gate)
+    ch_a = np.maximum(0.0, np.concatenate([
+        rng.normal(loc=1.0, scale=0.5, size=n_neg),
+        rng.normal(loc=6.0, scale=1.0, size=n_pos),
+    ]))
+    # channel B: overlapping components (hard gate — tests threshold sensitivity)
+    ch_b = np.maximum(0.0, np.concatenate([
+        rng.normal(loc=2.0, scale=1.5, size=n_neg),
+        rng.normal(loc=4.0, scale=1.5, size=n_pos),
+    ]))
+    # channel C: constant (degenerate — must not crash)
+    ch_c = np.full(50, 3.0)
+    true_pos = np.concatenate([np.zeros(n_neg, bool), np.ones(n_pos, bool)])
+    np.savez(
+        GOLDEN / "gating_fixture.npz",
+        channel_a=ch_a,
+        channel_b=ch_b,
+        channel_c=ch_c,
+        true_pos=true_pos,
+    )
 
     print("golden fixtures written to", GOLDEN)
 

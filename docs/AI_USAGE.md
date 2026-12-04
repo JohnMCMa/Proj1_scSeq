@@ -2,17 +2,21 @@
 
 ## What the assistant wrote
 
+## What the assistant wrote
+
 - **Project scaffolding:** directory layout, `.gitignore`, `pyproject.toml`, `environment.yml`, `Dockerfile`, CI workflow (`.github/workflows/ci.yml`).
 - **Deterministic core modules:** `src/scseqfm/core.py` (log1p normalize, SVD embedding), `harmonize.py` (gene symbol → Ensembl mapping, shared gene space, marker dropout report), `splits.py` (donor/study leak-free splits), `metrics.py` (macro-F1, rare-type recall, ECE, Brier), `data.py` (dataset manifest + checksum verification).
+- **Protein gating:** `src/scseqfm/gating.py` — per-marker 2-component Gaussian mixture (scikit-learn `GaussianMixture`) on log1p-transformed ADT counts → binary +/- calls with per-cell posterior; degenerate-channel fallback; panel-level gating.
+- **Seed policy:** `src/scseqfm/config.py` — single project-wide seed (20200208) used as the default for gating, splits, model init, and fixture generation.
 - **Model adapter interfaces:** `src/scseqfm/models/__init__.py` — uniform `fit`/`embed`/`predict_proba` interface for scVI/totalVI, Geneformer, scGPT, CellTypist, logistic regression; dependency-gated so the repo imports on a bare machine.
-- **Golden test harness:** `tests/` (48 tests), `scripts/make_golden.py` (fixture generator), `tests/golden/` (committed synthetic fixtures).
-- **Nextflow pipeline:** `main.nf`, `modules.nf`, `nextflow.config` — 5-stage workflow (ingest → harmonize → embed → evaluate → report) with resource labels and tracing.
+- **Golden test harness:** `tests/` (58 tests), `scripts/make_golden.py` (fixture generator incl. synthetic bimodal gating channels), `tests/golden/` (committed synthetic fixtures).
+- **Nextflow pipeline:** `main.nf`, `modules.nf`, `nextflow.config` — 5-stage workflow (ingest → harmonize → embed → evaluate → report) with resource labels and tracing; ingest dispatches on `ingest_format` (nested-tar 10x mtx handling for GSE151511).
 - **Documentation:** `README.md` (results/limits/figure-first structure), this file.
 
 ## How I verified it
 
-1. **Golden-data regression tests:** 48 pytest tests pass (`pytest tests/ -v`). These assert deterministic outputs match committed golden fixtures; any code change that alters behavior fails the suite.
-2. **Determinism checks:** double-run identical checksums; SVD sign convention removes sign ambiguity; donor/study splits are seed-deterministic.
+1. **Golden-data regression tests:** 58 pytest tests pass (`pytest tests/ -v`). These assert deterministic outputs match committed golden fixtures; any code change that alters behavior fails the suite.
+2. **Determinism checks:** double-run identical checksums; SVD sign convention removes sign ambiguity; GMM gating is deterministic given the fixed project seed (20200208); donor/study splits are seed-deterministic.
 3. **Cross-validation against scikit-learn:** `test_metrics.py` cross-checks macro-F1, per-class recall, and Brier score against `sklearn.metrics` implementations (agreement to 1e-9).
 4. **Manifest checksum verification:** `test_manifest.py` confirms SHA-256 locking works (matching file passes, mismatch fails, missing file returns False).
 5. **Edge cases:** empty-cell handling (all-zero counts → no NaN), ragged matrix detection, unmapped gene dropout, duplicate Ensembl ID collapsing.

@@ -28,6 +28,8 @@ from typing import Optional
 
 import numpy as np
 
+from .config import SEED
+
 __all__ = [
     "DependencyMissing",
     "ModelAdapter",
@@ -65,7 +67,7 @@ class ModelAdapter:
 
     name: str = "base"
     n_components: int = 50
-    seed: int = 0
+    seed: int = SEED
     _fitted: bool = field(default=False, init=False, repr=False)
 
     def fit(self, X: np.ndarray, y: Optional[np.ndarray] = None) -> "ModelAdapter":

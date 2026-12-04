@@ -41,6 +41,12 @@ How much protein-defined immune structure do RNA-only foundation-model embedding
 > - hg19 → GRCh38 harmonization dropped N genes; key markers [list] survived / were lost.
 > - totalVI training on Mac MPS is slow; consider CPU or cloud GPU for full training.
 > - Rare-cell-type recall is sensitive to split seed; report mean ± std over 5 seeds.
+> - **Gated labels are model-derived, not ground truth.** Mixture-model gates misclassify cells in the component overlap region (posterior ≈ 0.5); a whole rare population can be mislabeled if its mixture component is small. Mitigation: report metrics against both the paper's l1/l2 labels and the derived gated labels; run the threshold-sensitivity check (`tests/test_gating.py::test_threshold_sensitivity`).
+> - **GSE151511 sample→donor mapping is not in the matrix files.** The tarball gives one directory per sample (GSM…_acNN); donor grouping and response labels must be joined from GEO sample characteristics. Until that mapping exists, donor-level splitting on the CAR-T data is sample-level only.
+
+## Seed policy
+
+All random seeds in this project are set to **20200208** (single constant: `scseqfm.config.SEED`). This covers GMM gating (`random_state`), donor/study split shuffling, model initialisation, and fixture generation. Tests that vary the seed to probe seed-sensitivity pass it explicitly.
 
 ## Reproducibility
 

@@ -23,6 +23,8 @@ from typing import Optional
 
 import numpy as np
 
+from .config import SEED
+
 __all__ = [
     "load_counts",
     "log1p_normalize",
@@ -97,7 +99,7 @@ def log1p_normalize(mat: np.ndarray, pseudocount: float = 1.0) -> np.ndarray:
 
 
 def deterministic_embed(
-    mat: np.ndarray, n_components: int = 2, random_state: int = 0
+    mat: np.ndarray, n_components: int = 2, random_state: int = SEED
 ) -> np.ndarray:
     """Deterministic low-dimensional embedding via truncated SVD (PCA-like).
 

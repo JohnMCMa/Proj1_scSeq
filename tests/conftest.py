@@ -44,6 +44,12 @@ def metrics_fixture():
 
 
 @pytest.fixture(scope="session")
+def gating_fixture():
+    with np.load(GOLDEN / "gating_fixture.npz") as d:
+        return {k: d[k] for k in d.files}
+
+
+@pytest.fixture(scope="session")
 def expected_summary() -> dict:
     import json
 

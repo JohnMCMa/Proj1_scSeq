@@ -32,9 +32,11 @@ Evaluates how much **protein-defined immune cell structure** an **RNA-only found
 
 | Dataset | Source | Modality | Assembly | Labels | Status |
 |---------|--------|----------|---------|--------|--------|
-| Hao et al. 2021 PBMC | 10x Genomics / totalVI paper | RNA + ADT (up to 228 Abs) | GRCh38 | l1/l2, protein-gated | `data/manifests/datasets.lock.yaml` |
+| Hao et al. 2021 PBMC | 10x Genomics / totalVI paper | RNA + ADT (up to 228 Abs) | GRCh38 | l1/l2, protein-gated (mixture models, `scseqfm.gating`) | `data/manifests/datasets.lock.yaml` |
 | CELLxGENE (1–2 sets) | CELLxGENE Census | RNA | GRCh38 | cell_type | TODO |
-| GSE151511 CAR-T | GEO / Nature Medicine 2020 | RNA | hg19 | response (stretch) | TODO |
+| GSE151511 CAR-T | [GSE151511_RAW.tar](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE151nnn/GSE151511/suppl/GSE151511%5FRAW%2Etar) (tar of 24 per-sample tar.gz) | RNA | hg19 | response (stretch) | URL locked; checksum TODO |
+
+**Seed policy:** all random seeds in this project are `20200208` (single constant: `scseqfm.config.SEED`).
 
 **Reproducibility:** Large raw files are NOT committed. The manifest (`data/manifests/datasets.lock.yaml`) records source, accession, URL, SHA-256, size, and labels for each dataset. The pipeline verifies checksums before processing. See `docs/DATA.md` for the full data acquisition guide.
 
