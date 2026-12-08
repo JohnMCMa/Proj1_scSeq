@@ -73,11 +73,18 @@ def _open(path: str, backed: bool = True):
     return anndata.read_h5ad(path, backed="r" if backed else None)
 
 
+def _url_filename(src: str) -> str:
+    """Last path segment of a URL, or a fallback name."""
+    clean = src.split("?")[0].split("#")[0].rstrip("/")
+    name = clean.rsplit("/", 1)[-1]
+    return name or "download.h5ad"
+
+
 def _resolve_source(src: str, raw_dir: Path) -> Path:
     """Return a local path; download if `src` is a URL."""
     if re.match(r"^https?://", src):
         raw_dir.mkdir(parents=True, exist_ok=True)
-        dest = raw_dir / Path(src.split("?")[0].rstrip("/").name or "download.h5ad")
+        dest = raw_dir / _url_filename(src)
         if not dest.exists():
             print(f"Downloading {src} -> {dest} ...", file=sys.stderr)
             urllib.request.urlretrieve(src, dest)
