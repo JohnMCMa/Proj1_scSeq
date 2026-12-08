@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0", "pytest-cov"]
+dev = ["pytest>=7.0", "pytest-cov", "anndata>=0.10"]
 ml = [
     # "scvi-tools>=1.0",
     # "geneformer>=0.1",
