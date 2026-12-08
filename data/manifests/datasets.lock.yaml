@@ -6,6 +6,7 @@ datasets:
     citation: Nature Medicine 2020
     ingest_format: 10x_mtx_tar
     license: 'TODO: confirm GEO access terms'
+    local_filename: GSE151511_RAW.tar
     modality:
     - rna
     notes: "Nested tarball (1.16 GB): the outer GSE151511_RAW.tar contains 24 gzipped\
@@ -19,36 +20,37 @@ datasets:
       \ + code."
     reference_labels:
     - response
+    retrieved: '2026-12-08'
     sha256: 6a7f3864407cde2a1411b9c940408649625ebb745c2ea120eaced1be00a779d9
     source: GSE151511 (Nature Medicine 2020 CAR-T infusion products)
     url: https://ftp.ncbi.nlm.nih.gov/geo/series/GSE151nnn/GSE151511/suppl/GSE151511%5FRAW%2Etar
   cellxgene_eryilmaz_vaccine_pbmc:
-    accession: 'CELLxGENE collection 5912a204-1095-4ea1-9ab1-362a638fe5a2 (dataset
-      ca7d95ac "All cells from human PBMC samples")'
+    accession: CELLxGENE collection 5912a204-1095-4ea1-9ab1-362a638fe5a2 (dataset
+      ca7d95ac "All cells from human PBMC samples")
     assembly: GRCh38
-    citation: 'Eryilmaz et al. 2026, JCI Insight, doi:10.1172/jci.insight.199245'
+    bytes: 1336029470
+    citation: Eryilmaz et al. 2026, JCI Insight, doi:10.1172/jci.insight.199245
+    ingest_format: cellxgene_h5ad
     license: 'TODO: confirm CELLxGENE terms'
+    local_filename: d71de9ae-523a-452b-9578-d006da7fb487.h5ad
     modality:
     - rna
+    notes: "Transfer-learning candidate (vaccine axis): 15 profiled donors (of 31\
+      \ enrolled), US (European+Hispanic), 10x multiome / DOGMA-Seq (3'-like chemistry),\
+      \ schema 7.1.0, whole cells (suspension_type correctly labeled after empirical\
+      \ verification \u2014 see WRITUP.md), 354,958 cells x 35,476 genes, Ensembl-keyed,\
+      \ raw counts in raw.X, RNA-only (no ADT hosted). Tests whether an embedding\
+      \ trained on Hao transfers to a VACCINE-RESPONSE cohort. The Myeloid/Lymphocyte\
+      \ sub-datasets are filtered views of the same donors, NOT independent studies.\
+      \ MT fraction 2.2% (mt-rRNA absent -> non-3' chemistry); do not trust the API\
+      \ suspension_type for this collection.\n"
     reference_labels:
     - cell_type
-    source: 'Eryilmaz et al. 2026 (JCI Insight) — Longitudinally profiled PBMC from
-      SARS-CoV-2-naive adults vaccinated with BNT162b2, mRNA-1273, or Ad26.COV2.S'
+    retrieved: '2026-12-08'
+    sha256: 699da683a0e4c23a1093727fcae812b50052c669c4ad52fbafbc52d43eeb8665
+    source: "Eryilmaz et al. 2026 (JCI Insight) \u2014 Longitudinally profiled PBMC\
+      \ from SARS-CoV-2-naive adults vaccinated with BNT162b2, mRNA-1273, or Ad26.COV2.S"
     url: https://datasets.cellxgene.cziscience.com/d71de9ae-523a-452b-9578-d006da7fb487.h5ad
-    sha256: ''  # populate via: python scripts/fetch_dataset.py --dataset cellxgene_eryilmaz_vaccine_pbmc --lock
-    bytes: 0
-    ingest_format: cellxgene_h5ad
-    notes: >
-      Transfer-learning candidate (vaccine axis): 15 profiled donors (of 31
-      enrolled), US (European+Hispanic), 10x multiome / DOGMA-Seq (3'-like
-      chemistry), schema 7.1.0, whole cells (suspension_type correctly labeled
-      after empirical verification — see WRITUP.md), 354,958 cells x 35,476
-      genes, Ensembl-keyed, raw counts in raw.X, RNA-only (no ADT hosted).
-      Tests whether an embedding trained on Hao transfers to a VACCINE-RESPONSE
-      cohort. The Myeloid/Lymphocyte sub-datasets are filtered views of the same
-      donors, NOT independent studies. MT fraction 2.2% (mt-rRNA absent -> non-3'
-      chemistry); do not trust the API suspension_type for this collection.
-
   cellxgene_indonesia_pbmc:
     accession: CELLxGENE collection d1e0e64d-6d2a-4a3e-b7f4-43ed909a9d9c
     assembly: GRCh38
@@ -71,86 +73,73 @@ datasets:
       \ \u2014 Ancestral and environmental diversity shape the immune landscape in\
       \ Indonesia"
     url: https://datasets.cellxgene.cziscience.com/6a322de5-4cc6-43f5-b35d-6f0c246fb297.h5ad
-  hao2021_rna_cellxgene:
-    accession: 'CELLxGENE dataset ed5d841d-6346-47d4-ab2f-7119ad7e3a35 (collection
-      b0cf0afa-ec40-4d65-b570-ed4ceacc6813)'
+  hao2021_adt_geo:
+    accession: GEO GSE164378 / GSM5008738 (ADT_3P)
     assembly: GRCh38
-    citation: 'Hao et al. 2021, Cell, doi:10.1016/j.cell.2021.04.048'
-    license: 'citation-only (Satija lab); raw data under dbGaP phs002315 use
-      restrictions; processed counts open'
+    bytes: 1467842560
+    citation: Hao et al. 2021, Cell, doi:10.1016/j.cell.2021.04.048
+    ingest_format: geo_raw_tar
+    license: citation-only (Satija lab); processed counts open
+    local_filename: GSE164378_RAW.tar
+    modality:
+    - adt
+    notes: "ADT source. GSE164378_RAW.tar (1.4 GB) contains flat MTX triplets (NOT\
+      \ per-patient, NOT nested): GSM5008738_ADT_3P-{barcodes,features,matrix}. The\
+      \ tar also holds RNA_3P (GSM5008737), HTO_3P (GSM5008739), the 5' set (GSM5008740-41-42,\
+      \ EXCLUDED per user decision), and TCR/BCR annotations. ADT barcodes are byte-identical\
+      \ to RNA barcodes (161,764 cells, {lane}_-prefixed) \u2014 join on barcode.\
+      \ 228 antibodies, BioLegend-style names incl. isotype controls (Rat-IgG1-1/2,\
+      \ Rat-IgG2b, Rag-IgG2c) and redundant clones. HTO (GSM5008739) EXCLUDED: donor_id\
+      \ already provided by CELLxGENE obs, so HTO demultiplexing adds no analytical\
+      \ value.\n"
+    retrieved: '2026-12-08'
+    sha256: 1a02b28c3aa3cc2e8d986d54dc35f953b807461752d91791d5d053af3b2d34a8
+    source: "Hao et al. 2021 CITE-seq ADT (228 antibodies) \u2014 GEO GSE164378_RAW.tar"
+    url: https://ftp.ncbi.nlm.nih.gov/geo/series/GSE164nnn/GSE164378/suppl/GSE164378_RAW.tar
+  hao2021_antibody_info_geo:
+    accession: GEO GSE164378 (series supplementary)
+    assembly: GRCh38
+    bytes: 31422
+    citation: Hao et al. 2021, Cell, doi:10.1016/j.cell.2021.04.048
+    ingest_format: xlsx
+    license: citation-only
+    local_filename: GSE164378_Antibody_HTO_info.xlsx
+    modality:
+    - adt
+    notes: 'Authoritative antibody panel definitions (228 ADT + HTO). Source of truth
+      for PREFERRED_CLONES / ADT_MARKERS validation and the marker-dropout audit.
+      Parsed at ingest to confirm panel names (CD3-1, CD4-2, CD8, CD56-1, CD19, CD14,
+      CD11c, CD45-2, CD45RA, CD45RO, isotype controls).
+
+      '
+    retrieved: '2026-12-08'
+    sha256: fd7e1c00b883fb951693be8dbe5368dba1b3456ca9ba7ac33e546b39d447fcd2
+    source: "Hao et al. 2021 antibody/HTO panel info \u2014 GEO GSE164378 supplementary"
+    url: https://ftp.ncbi.nlm.nih.gov/geo/series/GSE164nnn/GSE164378/suppl/GSE164378_Antibody_HTO_info.xlsx
+  hao2021_rna_cellxgene:
+    accession: CELLxGENE dataset ed5d841d-6346-47d4-ab2f-7119ad7e3a35 (collection
+      b0cf0afa-ec40-4d65-b570-ed4ceacc6813)
+    assembly: GRCh38
+    bytes: 2606736974
+    citation: Hao et al. 2021, Cell, doi:10.1016/j.cell.2021.04.048
+    ingest_format: cellxgene_h5ad
+    license: citation-only (Satija lab); raw data under dbGaP phs002315 use restrictions;
+      processed counts open
+    local_filename: 4078abd1-063d-4b35-aa04-324dddf8244e.h5ad
     modality:
     - rna
+    notes: "RNA PRIMARY source (user decision: avoids symbol->Ensembl conversion).\
+      \ 10x 3' v3, 161,764 cells, 20,264 genes (CELLxGENE-curated subset of GEO's\
+      \ 33,538 \u2014 curation filtered genes; shared-gene-space harmonization handles\
+      \ this). obs carries donor_id (P1-P8), cell_type (CL terms), raw counts in raw.X.\
+      \ Same cellular barcodes as GSE164378 (user-confirmed; verified: donor_id P1-P8\
+      \ matches GEO metadata CSV). Suspension_type: cell (correct).\n"
     reference_labels:
     - donor_id
     - celltype_l1
     - celltype_l2
-    source: 'Hao et al. 2021 multimodal PBMC reference (CITE-seq) — CELLxGENE copy
-      (RNA primary; Ensembl-keyed per schema 7.1.0)'
+    retrieved: '2026-12-08'
+    sha256: e33c8904af0c77333cb1c206ebd285ca620d2c13cdca6d4e79dd1b3d41880904
+    source: "Hao et al. 2021 multimodal PBMC reference (CITE-seq) \u2014 CELLxGENE\
+      \ copy (RNA primary; Ensembl-keyed per schema 7.1.0)"
     url: https://datasets.cellxgene.cziscience.com/4078abd1-063d-4b35-aa04-324dddf8244e.h5ad
-    sha256: ''  # populate via: python scripts/fetch_dataset.py --dataset hao2021_rna_cellxgene --lock
-    bytes: 0
-    ingest_format: cellxgene_h5ad
-    notes: >
-      RNA PRIMARY source (user decision: avoids symbol->Ensembl conversion).
-      10x 3' v3, 161,764 cells, 20,264 genes (CELLxGENE-curated subset of GEO's
-      33,538 — curation filtered genes; shared-gene-space harmonization handles
-      this). obs carries donor_id (P1-P8), cell_type (CL terms), raw counts in
-      raw.X. Same cellular barcodes as GSE164378 (user-confirmed; verified:
-      donor_id P1-P8 matches GEO metadata CSV). Suspension_type: cell (correct).
-
-  hao2021_adt_geo:
-    accession: 'GEO GSE164378 / GSM5008738 (ADT_3P)'
-    assembly: GRCh38
-    citation: 'Hao et al. 2021, Cell, doi:10.1016/j.cell.2021.04.048'
-    license: 'citation-only (Satija lab); processed counts open'
-    modality:
-    - adt
-    reference_labels: []
-    source: 'Hao et al. 2021 CITE-seq ADT (228 antibodies) — GEO GSE164378_RAW.tar'
-    url: https://ftp.ncbi.nlm.nih.gov/geo/series/GSE164nnn/GSE164378/suppl/GSE164378_RAW.tar
-    sha256: ''  # populate via: python scripts/fetch_dataset.py --dataset hao2021_adt_geo --lock
-    bytes: 0
-    ingest_format: geo_raw_tar
-    notes: >
-      ADT source. GSE164378_RAW.tar (1.4 GB) contains flat MTX triplets (NOT
-      per-patient, NOT nested): GSM5008738_ADT_3P-{barcodes,features,matrix}.
-      The tar also holds RNA_3P (GSM5008737), HTO_3P (GSM5008739), the 5' set
-      (GSM5008740-41-42, EXCLUDED per user decision), and TCR/BCR annotations.
-      ADT barcodes are byte-identical to RNA barcodes (161,764 cells,
-      {lane}_-prefixed) — join on barcode. 228 antibodies, BioLegend-style names
-      incl. isotype controls (Rat-IgG1-1/2, Rat-IgG2b, Rag-IgG2c) and redundant
-      clones. HTO (GSM5008739) EXCLUDED: donor_id already provided by CELLxGENE
-      obs, so HTO demultiplexing adds no analytical value.
-
-  hao2021_antibody_info_geo:
-    accession: 'GEO GSE164378 (series supplementary)'
-    assembly: GRCh38
-    citation: 'Hao et al. 2021, Cell, doi:10.1016/j.cell.2021.04.048'
-    license: 'citation-only'
-    modality:
-    - adt
-    reference_labels: []
-    source: 'Hao et al. 2021 antibody/HTO panel info — GEO GSE164378 supplementary'
-    url: https://ftp.ncbi.nlm.nih.gov/geo/series/GSE164nnn/GSE164378/suppl/GSE164378_Antibody_HTO_info.xlsx
-    sha256: ''  # populate via: python scripts/fetch_dataset.py --dataset hao2021_antibody_info_geo --lock
-    bytes: 0
-    ingest_format: xlsx
-    notes: >
-      Authoritative antibody panel definitions (228 ADT + HTO). Source of truth
-      for PREFERRED_CLONES / ADT_MARKERS validation and the marker-dropout audit.
-      Parsed at ingest to confirm panel names (CD3-1, CD4-2, CD8, CD56-1, CD19,
-      CD14, CD11c, CD45-2, CD45RA, CD45RO, isotype controls).
-
-merges:
-  hao2021_pbmc_multimodal:
-    components:
-    - hao2021_rna_cellxgene
-    - hao2021_adt_geo
-    join: barcode  # RNA/ADT barcodes byte-identical (verified)
-    primary_rna: hao2021_rna_cellxgene
-    notes: >
-      Logical dataset = CELLxGENE RNA (X) + GEO ADT (layers), joined on identical
-      barcodes. Metadata CSV (GSE164378_sc.meta.data_3P.csv.gz) fetched once at
-      ingest as a CROSS-CHECK only (donor/celltype agreement; check whether l3/
-      Batch/time are in CELLxGENE obs) — NOT a locked manifest entry, NOT a
-      pipeline input. HTO excluded (donor_id already provided).

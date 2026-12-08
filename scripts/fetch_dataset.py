@@ -144,8 +144,10 @@ def main():
         digest = sha256_file(dest)
         entry.sha256 = digest
         entry.bytes = dest.stat().st_size
+        entry.local_filename = dest.name  # record on-disk filename for verify()
         manifest.save(args.manifest)
-        print(f"Locked {args.dataset}: sha256={digest[:16]}... bytes={entry.bytes}")
+        print(f"Locked {args.dataset}: sha256={digest[:16]}... bytes={entry.bytes} "
+              f"file={dest.name}")
     else:
         print(f"WARN: {args.dataset} has no locked sha256 and --lock was not given; "
               f"run with --lock to lock it.", file=sys.stderr)

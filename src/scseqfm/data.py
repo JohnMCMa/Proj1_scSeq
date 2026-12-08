@@ -50,7 +50,8 @@ class DatasetEntry:
     license: str = ""
     citation: str = ""
     retrieved: str = ""
-    local_path: str = ""        # path relative to repo root, filled at runtime
+    local_path: str = ""        # runtime-only: path relative to repo root
+    local_filename: str = ""    # persisted: on-disk filename within data/raw/
     ingest_format: str = ""     # "10x_mtx_tar" | "h5ad" | "" — dispatch key for the ingest stage
     notes: str = ""             # free-form provenance notes (structure, quirks)
 
@@ -101,6 +102,9 @@ class DatasetManifest:
                 for k, v in e.__dict__.items()
                 if k not in ("name", "local_path") and v not in ("", [], 0, None)
             }
+            # local_filename is persisted (so verify() can find URL-named files)
+            if e.local_filename:
+                doc["datasets"][name]["local_filename"] = e.local_filename
         with path.open("w", encoding="utf-8") as fh:
             yaml.safe_dump(doc, fh, sort_keys=True, default_flow_style=False)
 
@@ -132,10 +136,17 @@ class DatasetManifest:
         return sorted(self.entries)
 
     def resolve_local(self, name: str) -> Path:
-        """Return the on-disk path for a dataset, relative to the repo root."""
+        """Return the on-disk path for a dataset, relative to the repo root.
+
+        Resolution order: explicit ``local_path`` (runtime), then the persisted
+        ``local_filename`` within ``data/raw/``, then ``data/raw/{name}``.
+        """
         e = self.get(name)
-        rel = e.local_path or f"data/raw/{name}"
-        return (self.root / rel)
+        if e.local_path:
+            return self.root / e.local_path
+        if e.local_filename:
+            return self.root / "data/raw" / e.local_filename
+        return self.root / "data/raw" / name
 
     # -- verification ---------------------------------------------------- #
     def verify(self, name: str) -> bool:

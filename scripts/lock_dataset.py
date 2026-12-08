@@ -80,6 +80,7 @@ def main():
     digest, size = _hash_path(path)
     entry.sha256 = digest
     entry.bytes = args.bytes if args.bytes else size
+    entry.local_filename = path.name if path.is_file() else ""
 
     manifest.save(args.manifest)
     kind = "directory" if path.is_dir() else "file"
