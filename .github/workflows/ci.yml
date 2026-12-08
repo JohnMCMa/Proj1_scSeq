@@ -8,10 +8,16 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.9", "3.11"]
+        include:
+          # Python 3.9 is not published for the Ubuntu 26.04 (ubuntu-latest)
+          # runner image; pin the floor-version leg to ubuntu-24.04.
+          - python-version: "3.9"
+            os: ubuntu-24.04
+          - python-version: "3.11"
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
 
     steps:
       - uses: actions/checkout@v4
