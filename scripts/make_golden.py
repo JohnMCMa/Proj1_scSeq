@@ -24,7 +24,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from scseqfm.core import run_pipeline, log1p_normalize, deterministic_embed  # noqa: E402
+from scseqfm.core import run_pipeline, load_counts, log1p_normalize, deterministic_embed  # noqa: E402
 from scseqfm.harmonize import GeneMapping  # noqa: E402
 from scseqfm.config import SEED  # noqa: E402
 
@@ -72,6 +72,12 @@ def main() -> None:
     # 3) run the pipeline on the golden input and snapshot the outputs
     summary = run_pipeline(GOLDEN / "input_counts.csv", GOLDEN / "expected", n_components=3)
     print("pipeline summary:", json.dumps(summary, indent=2))
+
+    # 3b) snapshot the normalized matrix too (for tolerance-based golden tests;
+    #     byte-exact float checksums are NOT cross-platform stable — LAPACK/BLAS
+    #     backends differ in the last ULP — so golden comparisons use atol)
+    normalized = log1p_normalize(load_counts(GOLDEN / "input_counts.csv"))
+    np.save(GOLDEN / "expected" / "normalized.npy", normalized)
 
     # 4) donor/study label fixture for split tests
     donors = ["D1", "D1", "D2", "D2", "D3", "D3", "D4", "D4", "D5", "D5", "D6", "D6"]

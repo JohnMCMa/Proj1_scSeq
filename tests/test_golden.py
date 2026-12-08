@@ -18,37 +18,45 @@ from scseqfm.core import run_pipeline, load_counts, log1p_normalize, determinist
 
 
 class TestGoldenPipeline:
-    """End-to-end pipeline must reproduce the committed golden outputs."""
+    """End-to-end pipeline must reproduce the committed golden outputs.
 
-    def test_embedding_checksum_matches(self, golden_dir: Path, expected_summary: dict):
-        """The embedding checksum in summary.json must match the committed value."""
-        out = golden_dir / "expected"
-        summary = run_pipeline(golden_dir / "input_counts.csv", out, n_components=3)
-        assert summary["embedding_checksum"] == expected_summary["embedding_checksum"]
+    Comparison is tolerance-based (``assert_allclose``), NOT byte-exact:
+    ``np.linalg.svd`` results differ in the last ULP across LAPACK/BLAS
+    backends (Apple Accelerate on macOS vs OpenBLAS on Linux CI runners),
+    so float checksums are not cross-platform stable. The committed golden
+    fixtures are the reference; tests write to ``tmp_path`` and never mutate
+    them in place.
+    """
 
-    def test_normalized_checksum_matches(self, golden_dir: Path, expected_summary: dict):
-        out = golden_dir / "expected"
-        summary = run_pipeline(golden_dir / "input_counts.csv", out, n_components=3)
-        assert summary["normalized_checksum"] == expected_summary["normalized_checksum"]
+    ATOL = 1e-8  # cross-BLAAS SVD differences are ~1e-15 relative; 1e-8 abs is generous
 
-    def test_embedding_shape(self, golden_dir: Path, input_counts):
-        out = golden_dir / "expected"
+    def test_embedding_matches_golden(self, golden_dir: Path, tmp_path: Path):
+        run_pipeline(golden_dir / "input_counts.csv", tmp_path, n_components=3)
+        actual = np.load(tmp_path / "embedding.npy")
+        expected = np.load(golden_dir / "expected" / "embedding.npy")
+        np.testing.assert_allclose(actual, expected, atol=self.ATOL)
+
+    def test_normalized_matches_golden(self, golden_dir: Path):
+        actual = log1p_normalize(load_counts(golden_dir / "input_counts.csv"))
+        expected = np.load(golden_dir / "expected" / "normalized.npy")
+        np.testing.assert_allclose(actual, expected, atol=self.ATOL)
+
+    def test_embedding_shape(self, golden_dir: Path, input_counts, tmp_path_factory):
+        out = tmp_path_factory.mktemp("shape")
         run_pipeline(golden_dir / "input_counts.csv", out, n_components=3)
         emb = np.load(out / "embedding.npy")
         assert emb.shape == (input_counts.shape[0], 3)
 
-    def test_embedding_tsv_matches_npy(self, golden_dir: Path):
-        """The human-readable TSV must agree with the binary NPY."""
-        out = golden_dir / "expected"
-        run_pipeline(golden_dir / "input_counts.csv", out, n_components=3)
-        npy = np.load(out / "embedding.npy")
-        tsv = np.loadtxt(out / "embedding.tsv")
+    def test_embedding_tsv_matches_npy(self, golden_dir: Path, tmp_path: Path):
+        """The human-readable TSV must agree with the binary NPY (same machine)."""
+        run_pipeline(golden_dir / "input_counts.csv", tmp_path, n_components=3)
+        npy = np.load(tmp_path / "embedding.npy")
+        tsv = np.loadtxt(tmp_path / "embedding.tsv")
         np.testing.assert_allclose(tsv, npy, atol=1e-9)
 
-    def test_summary_json_is_valid(self, golden_dir: Path):
-        out = golden_dir / "expected"
-        run_pipeline(golden_dir / "input_counts.csv", out, n_components=3)
-        with (out / "summary.json").open() as fh:
+    def test_summary_json_is_valid(self, golden_dir: Path, tmp_path: Path):
+        run_pipeline(golden_dir / "input_counts.csv", tmp_path, n_components=3)
+        with (tmp_path / "summary.json").open() as fh:
             doc = json.load(fh)
         assert set(doc) >= {"n_cells", "n_components", "embedding_checksum", "normalized_checksum"}
 
