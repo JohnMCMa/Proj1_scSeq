@@ -31,6 +31,31 @@ datasets:
     citation: "Hao et al. 2021, bioRxiv / Nature Immunology"
     retrieved: ""
 
+  cellxgene_indonesia_pbmc:
+    source: "Fachrul et al. 2026 (bioRxiv preprint, doi:10.64898/2026.02.15.704933) — Ancestral and environmental diversity shape the immune landscape in Indonesia"
+    accession: "CELLxGENE collection d1e0e64d-6d2a-4a3e-b7f4-43ed909a9d9c"
+    url: "https://datasets.cellxgene.cziscience.com/6a322de5-4cc6-43f5-b35d-6f0c246fb297.h5ad"
+    sha256: ""  # populate via: python scripts/lock_dataset.py --dataset cellxgene_indonesia_pbmc --path data/raw/indonesia_all_cells.h5ad
+    bytes: 0
+    assembly: "GRCh38"
+    modality:
+      - rna
+    reference_labels:
+      - cell_type  # CL-annotated: CD4/CD8 T, NK, B, Mono, DC, platelet, plasma cell
+    license: "TODO: confirm CELLxGENE terms"
+    citation: "Fachrul et al., bioRxiv 2026 (preprint)"
+    retrieved: ""
+    ingest_format: "cellxgene_h5ad"
+    notes: >
+      Transfer-learning candidate: 199 Indonesians (Bali + New Guinea), 10x 5' v2,
+      schema 7.1.0, whole cells (suspension_type: cell — correctly labeled),
+      Ensembl-keyed genes (36,030), raw counts in raw.X. All-cells dataset
+      ca7d95ac: 462,034 cells. Donor prefixes PDW/DPS/SER/YOB suggest site/
+      batch grouping — verify donor_id is per-individual at ingest. The Myeloid
+      (b3875c91) and Lymphocyte (55ec1734) datasets are filtered views of the
+      same donors, NOT independent studies. Chemistry is 5' (vs Hao's 3') — a
+      real but manageable confound for gene-level transfer.
+
   cellxgene_rna_1:
     source: "CELLxGENE Census"
     accession: "TODO: confirm dataset ID"
@@ -77,10 +102,12 @@ datasets:
     retrieved: ""
     ingest_format: "10x_mtx_tar"
     notes: >
-      Nested tarball: the outer GSE151511_RAW.tar contains 24 gzipped tarballs
-      named GSM45798xx_acNN_bc_matrix.tar.gz; each inner tarball holds the 10x
-      mtx files (matrix.mtx, barcodes.tsv, features/genes) for ONE patient.
-      Read each with scanpy.read_10x_mtx(dir, prefix="acNN_") — the prefix is
-      the sample code with a trailing underscore. Sample->donor mapping and
-      response labels must come from GEO sample characteristics (not in the
-      matrix files); record that mapping in data/curated/car_t_samples.csv.
+      Nested tarball (1.16 GB): the outer GSE151511_RAW.tar contains 24 gzipped
+      tarballs named GSM45798xx_acNN_bc_matrix.tar.gz; each inner tarball holds
+      the 10x mtx files (matrix.mtx, barcodes.tsv, features/genes) for ONE
+      patient. Read each with scanpy.read_10x_mtx(dir, prefix="acNN_") — the
+      prefix is the sample code with a trailing underscore. Sample->donor
+      mapping and response labels must come from GEO sample characteristics
+      (not in the matrix files); record that mapping in
+      data/curated/car_t_samples.csv. Lock the ARCHIVE checksum (format-
+      agnostic); derived per-patient matrices are reproducible from it + code.
