@@ -48,6 +48,42 @@ How much protein-defined immune structure do RNA-only foundation-model embedding
 
 All random seeds in this project are set to **20200208** (single constant: `scseqfm.config.SEED`). This covers GMM gating (`random_state`), donor/study split shuffling, model initialisation, and fixture generation. Tests that vary the seed to probe seed-sensitivity pass it explicitly.
 
+## Resolved: CELLxGENE suspension_type metadata error (Eryilmaz 2026 PBMC collection)
+
+The CELLxGENE API reports `suspension_type: nucleus` for collection
+`5912a204-1095-4ea1-9ab1-362a638fe5a2` (Eryilmaz et al., JCI Insight 2026,
+doi:10.1172/jci.insight.199245). **The paper is correct: the data is
+whole-cell.** Evidence:
+
+1. **Paper methods**: "isolated PBMCs were used for genomic profiling";
+   "high-quality cells"; DOGMA-Seq measures **surface protein** (CD335, CD19,
+   CD4, CD8 used for annotation); **Cell Hashing (HTO)** multiplexing. Surface
+   epitopes require an intact plasma membrane — isolated nuclei cannot be
+   epitope-stained. This is physically decisive.
+2. **Empirical (scripts/verify_suspension.py)**: MT fraction median 2.2% —
+   ambiguous against 3' whole-cell references (5–20%) *because* the file's
+   chemistry does not capture mt-rRNA (MT-RNR1/MT-RNR2 absent from var; DOGMA-Seq
+   is not standard 3' poly-A selection). The 2.2% is mt-mRNA only and is
+   consistent with whole-cell under this chemistry. The hosted file is RNA-only
+   (no ADT channels), so the surface-protein signal is not checkable in-file.
+3. **Likely curation cause**: the curator mapped `assay: 10x multiome` →
+   "nucleus" by association (Multiome is commonly nuclei for solid tissues);
+   this is a blood/PBMC prep using whole cells.
+
+**Action**: treat `suspension_type` for this collection as whole-cell in all
+analysis; the CELLxGENE field is wrong. If we ever rely on the hosted file's
+MT fraction for QC, remember it is not comparable to 3' references (mt-rRNA
+absent). Consider reporting the metadata error to CELLxGENE curation.
+
+## Resolved: byte-exact float checksums are not cross-platform stable
+
+CI caught that golden tests asserting exact SHA-256 checksums of float64 arrays
+fail across platforms: `np.linalg.svd` differs in the last ULP across LAPACK/
+BLAS backends (Apple Accelerate on macOS vs OpenBLAS on Linux). Golden float
+comparisons now use `assert_allclose(atol=1e-8)` against committed `.npy`
+fixtures; tests write to `tmp_path` and never mutate fixtures in place. Never
+reintroduce exact-byte float assertions (see AGENTS.md policy 2).
+
 ## Reproducibility
 
 - All code: this repo (MIT license).

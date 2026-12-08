@@ -64,6 +64,47 @@ class TestMtIdentification:
         assert idx.size == 0
 
 
+class TestAdtDetection:
+    def test_no_false_positive_on_protein_coding(self):
+        """The bug: substring-matching 'protein' caught 'protein_coding'
+        (the biotype of nearly every gene), false-positiving ~19k genes."""
+        import anndata
+
+        n = 50
+        ad = anndata.AnnData(np.zeros((4, n)))
+        ad.var_names = [f"ENSG{i:011d}" for i in range(n)]
+        ad.var["feature_biotype"] = ["protein_coding"] * n
+        assert vs.find_adt_channels(ad) == []
+
+    def test_real_antibody_biotype_detected(self):
+        import anndata
+
+        n = 10
+        ad = anndata.AnnData(np.zeros((4, n)))
+        ad.var_names = [f"ENSG{i:011d}" for i in range(n)]
+        ad.var["feature_biotype"] = ["protein_coding"] * (n - 3) + ["antibody"] * 3
+        assert len(vs.find_adt_channels(ad)) == 3
+
+    def test_name_pattern_still_works(self):
+        import anndata
+
+        ad = anndata.AnnData(np.zeros((4, 5)))
+        ad.var_names = ["CD3D", "CD19", "Rat-IgG1-1", "GAPDH", "ACTB"]
+        found = vs.find_adt_channels(ad)
+        assert set(found) == {"CD3D", "CD19", "Rat-IgG1-1"}
+
+
+class TestMtRrnaReporting:
+    def test_rrna_absence_flagged(self):
+        import anndata
+
+        genes = ["MT-ND1", "MT-ND2", "GAPDH"]  # no MT-RNR1/2
+        ad = anndata.AnnData(np.zeros((2, len(genes))))
+        ad.var_names = genes
+        idx, syms, strategy = vs.identify_mt_genes(ad)
+        assert sorted(set(vs.MT_RRNA) - set(syms)) == ["MT-RNR1", "MT-RNR2"]
+
+
 class TestMtFraction:
     def test_fraction_computation(self):
         import anndata

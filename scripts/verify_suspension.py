@@ -57,10 +57,23 @@ MT_ENSEMBL: dict[str, str] = {
     "MT-RNR1": "ENSG00000211459",
     "MT-RNR2": "ENSG00000210082",
 }
+# Non-polyadenylated mt-rRNA genes. In standard 10x 3' poly-A whole-cell data
+# these are usually among the top-expressed genes; their absence indicates a
+# cap-selected / 5'-like chemistry (e.g. DOGMA-Seq), which makes the MT
+# fraction non-comparable to 3' references.
+MT_RRNA = ("MT-RNR1", "MT-RNR2")
 MT_ENSEMBL_SET = set(MT_ENSEMBL.values())
 MT_SYMBOL_RE = re.compile(r"^MT-", re.IGNORECASE)
 # Surface-protein / ADT channel naming patterns (BioLegend-style panel names)
 ADT_RE = re.compile(r"^(CD\d|Rat-IgG|Rag-IgG|Ig[DM]\b|TCR-)", re.IGNORECASE)
+# var columns whose values can flag antibody/ADT features. Matched by EXACT
+# value (lowercased), never by substring — substring "protein" matches
+# "protein_coding", the biotype of essentially every gene, which false-positived
+# ~19k genes as "ADT channels" on the Eryilmaz 2026 file.
+ADT_BIOTYPE_COLUMNS = ("feature_biotype", "feature_type", "biotype")
+ADT_BIOTYPES = frozenset(
+    {"antibody", "adt", "antibody_capture", "antibody capture", "cite_seq", "citeseq"}
+)
 
 # Verdict thresholds on the per-cell mitochondrial fraction (median across cells)
 MT_WHOLE_CELL = 0.03   # >= 3%  -> whole-cell signal
@@ -119,14 +132,19 @@ def identify_mt_genes(adata) -> tuple[np.ndarray, list[str], str]:
 
 
 def find_adt_channels(adata) -> list[str]:
-    """Surface-protein / antibody-capture channels, by name or feature type."""
+    """Surface-protein / antibody-capture channels, by name or feature type.
+
+    Biotype columns are matched by EXACT value against ``ADT_BIOTYPES`` — never
+    by substring. Substring matching on "protein" catches "protein_coding" (the
+    biotype of nearly every gene) and false-positives thousands of genes.
+    """
     found: list[str] = []
     names = np.asarray(adata.var_names.astype(str))
     found += [str(g) for g in names if ADT_RE.match(g)]
     for col in adata.var.columns:
-        if col.lower() in ("feature_biotype", "feature_type", "biotype"):
-            vals = adata.var[col].astype(str).str.lower()
-            mask = vals.str.contains("antibody|adt|cite|protein", regex=True)
+        if col.lower() in ADT_BIOTYPE_COLUMNS:
+            vals = adata.var[col].astype(str).str.strip().str.lower()
+            mask = vals.isin(ADT_BIOTYPES)
             found += [str(g) for g in names[mask]]
     # de-dup, preserve order
     seen, out = set(), []
@@ -198,6 +216,11 @@ def main(argv=None) -> int:
     adt = find_adt_channels(adata)
     v, reason = verdict(mt_med, len(adt))
 
+    # mt-rRNA presence: absence indicates non-poly-A-selected chemistry, which
+    # makes the MT fraction non-comparable to standard 3' whole-cell references
+    mt_rrna_present = sorted(set(MT_RRNA) & set(mt_syms))
+    mt_rrna_absent = sorted(set(MT_RRNA) - set(mt_syms))
+
     report = {
         "file": str(path),
         "n_obs": int(adata.n_obs),
@@ -205,6 +228,8 @@ def main(argv=None) -> int:
         "var_keying_strategy": strategy,
         "mt_genes_found": len(mt_syms),
         "mt_genes": mt_syms,
+        "mt_rrna_present": mt_rrna_present,
+        "mt_rrna_absent": mt_rrna_absent,
         "mt_fraction_median": mt_med,
         "mt_fraction_mean": float(np.nanmean(frac)) if frac.size else None,
         "mt_fraction_p25_p75": [
@@ -219,6 +244,12 @@ def main(argv=None) -> int:
                 "the paper (doi:10.1172/jci.insight.199245) describes whole-cell PBMC. "
                 "This script settles it empirically.",
     }
+    if mt_rrna_absent:
+        report["note"] += (
+            f" NOTE: mt-rRNA genes {mt_rrna_absent} absent from var — chemistry is "
+            "not standard 3' poly-A selection; MT fraction is not comparable to 3' "
+            "whole-cell references (mt-rRNA usually dominates them)."
+        )
 
     if args.json:
         print(json.dumps(report, indent=2))
@@ -230,6 +261,9 @@ def main(argv=None) -> int:
         if report["mt_fraction_p25_p75"]:
             p25, p75 = report["mt_fraction_p25_p75"]
             print(f"                 IQR [{p25:.4f}, {p75:.4f}]")
+        if mt_rrna_absent:
+            print(f"mt-rRNA:         ABSENT {mt_rrna_absent} — chemistry is not standard "
+                  "3' poly-A; MT fraction not comparable to 3' references")
         print(f"ADT channels:    {len(adt)}" + (f" (e.g. {', '.join(adt[:5])})" if adt else ""))
         print(f"VERDICT:         {v}")
         print(f"Reasoning:       {reason}")

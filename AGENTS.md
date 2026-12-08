@@ -100,6 +100,16 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
   same cellular barcodes as GSE164378 (user-confirmed); RNA-only (no ADT);
   schema 7.1.0 — genes Ensembl-keyed per schema; obs carries `donor_id`,
   `celltype_l1`, `celltype_l2` (submitter extras, not schema-required).
+- **Eryilmaz 2026 vaccine PBMC collection** (CELLxGENE `5912a204-1095-4ea1-9ab1-362a638fe5a2`,
+  JCI Insight doi:10.1172/jci.insight.199245): transfer-learning candidate.
+  CELLxGENE API says `suspension_type: nucleus` — **this is a curation error;
+  the data is whole-cell** (paper: isolated PBMCs, DOGMA-Seq surface protein,
+  Cell Hashing; surface epitopes require intact cells). Verified empirically
+  via `scripts/verify_suspension.py` (MT fraction 2.2%, mt-rRNA absent →
+  non-3' chemistry; file alone ambiguous, paper decisive). 15 profiled donors
+  (of 31 enrolled); All-PBMC h5ad: 354,958 cells × 35,476 genes, Ensembl-keyed,
+  RNA-only (no ADT channels hosted). Do not trust the API's suspension_type for
+  this collection.
 
 ## Common commands
 
