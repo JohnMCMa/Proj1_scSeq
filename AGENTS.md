@@ -124,6 +124,19 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
   (of 31 enrolled); All-PBMC h5ad: 354,958 cells × 35,476 genes, Ensembl-keyed,
   RNA-only (no ADT channels hosted). Do not trust the API's suspension_type for
   this collection.
+- **Hao et al. 2021 = GSE164378 / CELLxGENE collection
+  `b0cf0afa-ec40-4d65-b570-ed4ceacc6813`** ("nygc multimodal pbmc", Hao et al.
+  *Cell* 2021, doi:10.1016/j.cell.2021.04.048). Split manifest entries:
+  `hao2021_rna_cellxgene` (RNA PRIMARY — Ensembl-keyed, avoids symbol conversion;
+  161,764 cells, 20,264 genes — a curated subset of GEO's 33,538),
+  `hao2021_adt_geo` (228 antibodies from GSE164378_RAW.tar, flat MTX triplets,
+  barcodes byte-identical to RNA), `hao2021_antibody_info_geo` (authoritative
+  panel XLSX). Merged via `merges: hao2021_pbmc_multimodal` (join: barcode).
+  HTO (GSM5008739) and 5' libraries (GSM5008740-41-42) EXCLUDED. Metadata CSV
+  fetched once at ingest as cross-check only. **Naming mismatch**: XLSX panel
+  uses underscores (CD3_1), GEO ADT features use hyphens (CD3-1) — normalize
+  separator when cross-referencing (see `scripts/parse_antibody_panel.py`,
+  `tests/test_antibody_panel.py`).
 
 ## Common commands
 

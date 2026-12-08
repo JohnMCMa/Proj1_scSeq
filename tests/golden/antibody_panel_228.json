@@ -1,0 +1,1598 @@
+[
+ {
+  "clone": "MIH43",
+  "ensembl": "ENSG00000134258",
+  "normalized": "b7-h4",
+  "protein": "B7-H4",
+  "specificity": "B7-H4"
+ },
+ {
+  "clone": "1D9-M12",
+  "ensembl": "ENSG00000134830",
+  "normalized": "c5l2",
+  "protein": "C5L2",
+  "specificity": "C5L2"
+ },
+ {
+  "clone": "16G5",
+  "ensembl": "ENSG00000140937",
+  "normalized": "cadherin",
+  "protein": "Cadherin",
+  "specificity": "Cadherin 11"
+ },
+ {
+  "clone": "6588-5",
+  "ensembl": "ENSG00000184451",
+  "normalized": "ccr10",
+  "protein": "CCR10",
+  "specificity": "CCR10"
+ },
+ {
+  "clone": "CBR-IC2/2",
+  "ensembl": "ENSG00000108622",
+  "normalized": "cd102",
+  "protein": "CD102",
+  "specificity": "CD102"
+ },
+ {
+  "clone": "Ber-ACT8",
+  "ensembl": "ENSG00000083457",
+  "normalized": "cd103",
+  "protein": "CD103",
+  "specificity": "CD103"
+ },
+ {
+  "clone": "43A3",
+  "ensembl": "ENSG00000106991",
+  "normalized": "cd105",
+  "protein": "CD105",
+  "specificity": "CD105"
+ },
+ {
+  "clone": "STA",
+  "ensembl": "ENSG00000162692",
+  "normalized": "cd106",
+  "protein": "CD106",
+  "specificity": "CD106"
+ },
+ {
+  "clone": "H4A3",
+  "ensembl": "ENSG00000185896",
+  "normalized": "cd107a",
+  "protein": "CD107a",
+  "specificity": "CD107a (LAMP-1)"
+ },
+ {
+  "clone": "W7C5",
+  "ensembl": "ENSG00000156535",
+  "normalized": "cd109",
+  "protein": "CD109",
+  "specificity": "CD109"
+ },
+ {
+  "clone": "S16017E",
+  "ensembl": "ENSG00000117400",
+  "normalized": "cd110",
+  "protein": "CD110",
+  "specificity": "CD110"
+ },
+ {
+  "clone": "TX31",
+  "ensembl": "ENSG00000130202",
+  "normalized": "cd112",
+  "protein": "CD112",
+  "specificity": "CD112 (Nectin-2)"
+ },
+ {
+  "clone": "9-4D2-1E4",
+  "ensembl": "ENSG00000182578",
+  "normalized": "cd115",
+  "protein": "CD115",
+  "specificity": "CD115 (CSF-1R)"
+ },
+ {
+  "clone": "104D2",
+  "ensembl": "ENSG00000157404",
+  "normalized": "cd117",
+  "protein": "CD117",
+  "specificity": "CD117 (c-kit)"
+ },
+ {
+  "clone": "GIR-208",
+  "ensembl": "ENSG00000027697",
+  "normalized": "cd119",
+  "protein": "CD119",
+  "specificity": "CD119 (IFN-\u0152\u2265 R \u0152\u00b1 chain)"
+ },
+ {
+  "clone": "m24",
+  "ensembl": "ENSG00000005844, ENSG00000160255",
+  "normalized": "cd11a/cd18",
+  "protein": "CD11a/CD18",
+  "specificity": "CD11a/CD18 (LFA-1)"
+ },
+ {
+  "clone": "M1/70",
+  "ensembl": "ENSMUSG00000030786, ENSG00000169896",
+  "normalized": "cd11b-1",
+  "protein": "CD11b_1",
+  "specificity": "CD11b"
+ },
+ {
+  "clone": "ICRF44",
+  "ensembl": "ENSG00000169896",
+  "normalized": "cd11b-2",
+  "protein": "CD11b_2",
+  "specificity": "CD11b"
+ },
+ {
+  "clone": "S-HCL-3",
+  "ensembl": "ENSG00000140678",
+  "normalized": "cd11c",
+  "protein": "CD11c",
+  "specificity": "CD11c"
+ },
+ {
+  "clone": "TU27",
+  "ensembl": "ENSG00000100385",
+  "normalized": "cd122",
+  "protein": "CD122",
+  "specificity": "CD122"
+ },
+ {
+  "clone": "6H6",
+  "ensembl": "ENSG00000185291",
+  "normalized": "cd123",
+  "protein": "CD123",
+  "specificity": "CD123"
+ },
+ {
+  "clone": "G077F6",
+  "ensembl": "ENSG00000077238",
+  "normalized": "cd124",
+  "protein": "CD124",
+  "specificity": "CD124"
+ },
+ {
+  "clone": "UV4",
+  "ensembl": "ENSG00000160712",
+  "normalized": "cd126",
+  "protein": "CD126",
+  "specificity": "CD126 (IL-6Ra)"
+ },
+ {
+  "clone": "A019D5",
+  "ensembl": "ENSG00000168685",
+  "normalized": "cd127",
+  "protein": "CD127",
+  "specificity": "CD127 (IL-7Ra)"
+ },
+ {
+  "clone": "WM15",
+  "ensembl": "ENSG00000166825",
+  "normalized": "cd13",
+  "protein": "CD13",
+  "specificity": "CD13"
+ },
+ {
+  "clone": "clone 7",
+  "ensembl": "ENSG00000007062",
+  "normalized": "cd133-1",
+  "protein": "CD133_1",
+  "specificity": "CD133"
+ },
+ {
+  "clone": "S16016B",
+  "ensembl": "ENSG00000007062",
+  "normalized": "cd133-2",
+  "protein": "CD133_2",
+  "specificity": "CD133"
+ },
+ {
+  "clone": "Ber-ACT35 (ACT35)",
+  "ensembl": "ENSG00000186827",
+  "normalized": "cd134",
+  "protein": "CD134",
+  "specificity": "CD134 (OX40)"
+ },
+ {
+  "clone": "BV10A4H2",
+  "ensembl": "ENSG00000122025",
+  "normalized": "cd135",
+  "protein": "CD135",
+  "specificity": "CD135"
+ },
+ {
+  "clone": "4B4-1",
+  "ensembl": "ENSG00000049249",
+  "normalized": "cd137",
+  "protein": "CD137",
+  "specificity": "CD137"
+ },
+ {
+  "clone": "MI15",
+  "ensembl": "ENSG00000115884",
+  "normalized": "cd138-1",
+  "protein": "CD138_1",
+  "specificity": "CD138 (Syndecan-1)"
+ },
+ {
+  "clone": "DL-101",
+  "ensembl": "ENSG00000115884",
+  "normalized": "cd138-2",
+  "protein": "CD138_2",
+  "specificity": "CD138 (Syndecan-1)"
+ },
+ {
+  "clone": "M5E2",
+  "ensembl": "ENSG00000170458",
+  "normalized": "cd14",
+  "protein": "CD14",
+  "specificity": "CD14"
+ },
+ {
+  "clone": "16A1",
+  "ensembl": "ENSG00000134853",
+  "normalized": "cd140a",
+  "protein": "CD140a",
+  "specificity": "CD140a"
+ },
+ {
+  "clone": "18A2",
+  "ensembl": "ENSG00000113721",
+  "normalized": "cd140b",
+  "protein": "CD140b",
+  "specificity": "CD140b"
+ },
+ {
+  "clone": "M80",
+  "ensembl": "ENSG00000178726",
+  "normalized": "cd141",
+  "protein": "CD141",
+  "specificity": "CD141 (Thrombomodulin)"
+ },
+ {
+  "clone": "NY2",
+  "ensembl": "ENSG00000117525",
+  "normalized": "cd142",
+  "protein": "CD142",
+  "specificity": "CD142"
+ },
+ {
+  "clone": "BV9",
+  "ensembl": "ENSG00000179776",
+  "normalized": "cd144",
+  "protein": "CD144",
+  "specificity": "CD144 (VE-cadherin)"
+ },
+ {
+  "clone": "P1H12",
+  "ensembl": "ENSG00000076706",
+  "normalized": "cd146",
+  "protein": "CD146",
+  "specificity": "CD146"
+ },
+ {
+  "clone": "W6D3",
+  "ensembl": "ENSG00000196371",
+  "normalized": "cd15",
+  "protein": "CD15",
+  "specificity": "CD15 (\u0152\u2264EA-1)"
+ },
+ {
+  "clone": "BNI3",
+  "ensembl": "ENSG00000163599",
+  "normalized": "cd152",
+  "protein": "CD152",
+  "specificity": "CD152"
+ },
+ {
+  "clone": "24-31",
+  "ensembl": "ENSG00000102245",
+  "normalized": "cd154",
+  "protein": "CD154",
+  "specificity": "CD154"
+ },
+ {
+  "clone": "SKII.4",
+  "ensembl": "ENSG00000073008",
+  "normalized": "cd155",
+  "protein": "CD155",
+  "specificity": "CD155 (PVR)"
+ },
+ {
+  "clone": "HP-MA4",
+  "ensembl": "ENSG00000125498",
+  "normalized": "cd158",
+  "protein": "CD158",
+  "specificity": "CD158 (KIR2DL1/S1/S3/S5)"
+ },
+ {
+  "clone": "DX27",
+  "ensembl": "ENSG00000243772",
+  "normalized": "cd158b",
+  "protein": "CD158b",
+  "specificity": "CD158b (KIR2DL2/L3, NKAT2)"
+ },
+ {
+  "clone": "DX9",
+  "ensembl": "ENSG00000167633",
+  "normalized": "cd158e1",
+  "protein": "CD158e1",
+  "specificity": "CD158e1 (KIR3DL1, NKB1)"
+ },
+ {
+  "clone": "UP-R1",
+  "ensembl": "ENSG00000274143",
+  "normalized": "cd158f",
+  "protein": "CD158f",
+  "specificity": "CD158f (KIR2DL5)"
+ },
+ {
+  "clone": "3G8",
+  "ensembl": "ENSG00000203747",
+  "normalized": "cd16",
+  "protein": "CD16",
+  "specificity": "CD16"
+ },
+ {
+  "clone": "HP-3G10",
+  "ensembl": "ENSG00000111796",
+  "normalized": "cd161",
+  "protein": "CD161",
+  "specificity": "CD161"
+ },
+ {
+  "clone": "GHI/61",
+  "ensembl": "ENSG00000177575",
+  "normalized": "cd163",
+  "protein": "CD163",
+  "specificity": "CD163"
+ },
+ {
+  "clone": "67D2",
+  "ensembl": "ENSG00000135535",
+  "normalized": "cd164",
+  "protein": "CD164",
+  "specificity": "CD164"
+ },
+ {
+  "clone": "7-239",
+  "ensembl": "ENSG00000088827",
+  "normalized": "cd169",
+  "protein": "CD169",
+  "specificity": "CD169 (Sialoadhesin, Siglec-1)"
+ },
+ {
+  "clone": "L1-OV198.5",
+  "ensembl": "ENSG00000198910",
+  "normalized": "cd171",
+  "protein": "CD171",
+  "specificity": "CD171 (L1CAM)"
+ },
+ {
+  "clone": "15-414",
+  "ensembl": "ENSG00000198053",
+  "normalized": "cd172a",
+  "protein": "CD172a",
+  "specificity": "CD172a (SIRPa)"
+ },
+ {
+  "clone": "MEM-166",
+  "ensembl": "ENSG00000204936",
+  "normalized": "cd177",
+  "protein": "CD177",
+  "specificity": "CD177"
+ },
+ {
+  "clone": "NOK-1",
+  "ensembl": "ENSG00000117560",
+  "normalized": "cd178",
+  "protein": "CD178",
+  "specificity": "CD178 (Fas-L)"
+ },
+ {
+  "clone": "TS1/18",
+  "ensembl": "ENSG00000160255",
+  "normalized": "cd18",
+  "protein": "CD18",
+  "specificity": "CD18"
+ },
+ {
+  "clone": "12G5",
+  "ensembl": "ENSG00000121966",
+  "normalized": "cd184",
+  "protein": "CD184",
+  "specificity": "CD184 (CXCR4)"
+ },
+ {
+  "clone": "J252D4",
+  "ensembl": "ENSG00000160683",
+  "normalized": "cd185",
+  "protein": "CD185",
+  "specificity": "CD185 (CXCR5)"
+ },
+ {
+  "clone": "K041E5",
+  "ensembl": "ENSG00000172215",
+  "normalized": "cd186",
+  "protein": "CD186",
+  "specificity": "CD186 (CXCR6)"
+ },
+ {
+  "clone": "HIB19",
+  "ensembl": "ENSG00000177455",
+  "normalized": "cd19",
+  "protein": "CD19",
+  "specificity": "CD19"
+ },
+ {
+  "clone": "K036C2",
+  "ensembl": "ENSG00000121807",
+  "normalized": "cd192",
+  "protein": "CD192",
+  "specificity": "CD192 (CCR2)"
+ },
+ {
+  "clone": "500000000",
+  "ensembl": "ENSG00000183625",
+  "normalized": "cd193",
+  "protein": "CD193",
+  "specificity": "CD193 (CCR3)"
+ },
+ {
+  "clone": "L291H4",
+  "ensembl": "ENSG00000183813",
+  "normalized": "cd194",
+  "protein": "CD194",
+  "specificity": "CD194 (CCR4)"
+ },
+ {
+  "clone": "J418F1",
+  "ensembl": "ENSG00000160791",
+  "normalized": "cd195",
+  "protein": "CD195",
+  "specificity": "CD195 (CCR5)"
+ },
+ {
+  "clone": "G034E3",
+  "ensembl": "ENSG00000112486",
+  "normalized": "cd196",
+  "protein": "CD196",
+  "specificity": "CD196 (CCR6)"
+ },
+ {
+  "clone": "L053E8",
+  "ensembl": "ENSG00000173585",
+  "normalized": "cd199",
+  "protein": "CD199",
+  "specificity": "CD199 (CCR9)"
+ },
+ {
+  "clone": "HI149",
+  "ensembl": "ENSG00000158477",
+  "normalized": "cd1a",
+  "protein": "CD1a",
+  "specificity": "CD1a"
+ },
+ {
+  "clone": "L161",
+  "ensembl": "ENSG00000158481",
+  "normalized": "cd1c",
+  "protein": "CD1c",
+  "specificity": "CD1c"
+ },
+ {
+  "clone": "51.1",
+  "ensembl": "ENSG00000158473",
+  "normalized": "cd1d",
+  "protein": "CD1d",
+  "specificity": "CD1d"
+ },
+ {
+  "clone": "TS1/8",
+  "ensembl": "ENSG00000116824",
+  "normalized": "cd2",
+  "protein": "CD2",
+  "specificity": "CD2"
+ },
+ {
+  "clone": "2H7",
+  "ensembl": "ENSG00000156738",
+  "normalized": "cd20",
+  "protein": "CD20",
+  "specificity": "CD20"
+ },
+ {
+  "clone": "OX-104",
+  "ensembl": "ENSG00000091972",
+  "normalized": "cd200",
+  "protein": "CD200",
+  "specificity": "CD200"
+ },
+ {
+  "clone": "RCR-401",
+  "ensembl": "ENSG00000101000",
+  "normalized": "cd201",
+  "protein": "CD201",
+  "specificity": "CD201 (EPCR)"
+ },
+ {
+  "clone": "33.1 (Ab33)",
+  "ensembl": "ENSG00000120156",
+  "normalized": "cd202b",
+  "protein": "CD202b",
+  "specificity": "CD202b (Tie2/Tek)"
+ },
+ {
+  "clone": "NP4D6",
+  "ensembl": "ENSG00000154269",
+  "normalized": "cd203c",
+  "protein": "CD203c",
+  "specificity": "CD203c (E-NPP3)"
+ },
+ {
+  "clone": "7C9C20",
+  "ensembl": "ENSG00000038945",
+  "normalized": "cd204",
+  "protein": "CD204",
+  "specificity": "CD204"
+ },
+ {
+  "clone": "HD30",
+  "ensembl": "ENSG00000054219",
+  "normalized": "cd205",
+  "protein": "CD205",
+  "specificity": "CD205 (DEC-205)"
+ },
+ {
+  "clone": "15-2",
+  "ensembl": "ENSG00000260314",
+  "normalized": "cd206",
+  "protein": "CD206",
+  "specificity": "CD206 (MMR)"
+ },
+ {
+  "clone": "1000",
+  "ensembl": "ENSG00000116031",
+  "normalized": "cd207",
+  "protein": "CD207",
+  "specificity": "CD207 (Langerin)"
+ },
+ {
+  "clone": "9E9A8",
+  "ensembl": "ENSG00000090659",
+  "normalized": "cd209",
+  "protein": "CD209",
+  "specificity": "CD209 (DC-SIGN)"
+ },
+ {
+  "clone": "Bu32",
+  "ensembl": "ENSG00000117322",
+  "normalized": "cd21",
+  "protein": "CD21",
+  "specificity": "CD21"
+ },
+ {
+  "clone": "S-HCL-1",
+  "ensembl": "ENSG00000012124",
+  "normalized": "cd22",
+  "protein": "CD22",
+  "specificity": "CD22"
+ },
+ {
+  "clone": "11C3C65",
+  "ensembl": "ENSG00000089692",
+  "normalized": "cd223",
+  "protein": "CD223",
+  "specificity": "CD223 (LAG-3)"
+ },
+ {
+  "clone": "TX25",
+  "ensembl": "ENSG00000150637",
+  "normalized": "cd226",
+  "protein": "CD226",
+  "specificity": "CD226 (DNAM-1)"
+ },
+ {
+  "clone": "HI264",
+  "ensembl": "ENSG00000170180",
+  "normalized": "cd235a",
+  "protein": "CD235a",
+  "specificity": "CD235a (Glycophorin A)"
+ },
+ {
+  "clone": "HIR2",
+  "ensembl": "ENSG00000170180",
+  "normalized": "cd235ab",
+  "protein": "CD235ab",
+  "specificity": "CD235ab"
+ },
+ {
+  "clone": "ML5",
+  "ensembl": "ENSG00000272398",
+  "normalized": "cd24",
+  "protein": "CD24",
+  "specificity": "CD24"
+ },
+ {
+  "clone": "4E3.16",
+  "ensembl": "ENSG00000085563",
+  "normalized": "cd243",
+  "protein": "CD243",
+  "specificity": "CD243 (ABCB1)"
+ },
+ {
+  "clone": "C1.7",
+  "ensembl": "ENSG00000122223",
+  "normalized": "cd244",
+  "protein": "CD244",
+  "specificity": "CD244 (2B4)"
+ },
+ {
+  "clone": "BC96",
+  "ensembl": "ENSG00000134460",
+  "normalized": "cd25",
+  "protein": "CD25",
+  "specificity": "CD25"
+ },
+ {
+  "clone": "11C3.1",
+  "ensembl": "ENSG00000117586",
+  "normalized": "cd252",
+  "protein": "CD252",
+  "specificity": "CD252"
+ },
+ {
+  "clone": "RIK-2",
+  "ensembl": "ENSG00000121858",
+  "normalized": "cd253",
+  "protein": "CD253",
+  "specificity": "CD253 (TRAIL)"
+ },
+ {
+  "clone": "BA5b",
+  "ensembl": "ENSG00000197635",
+  "normalized": "cd26-1",
+  "protein": "CD26_1",
+  "specificity": "CD26"
+ },
+ {
+  "clone": "BA5b",
+  "ensembl": "ENSG00000197635",
+  "normalized": "cd26-2",
+  "protein": "CD26_2",
+  "specificity": "CD26"
+ },
+ {
+  "clone": "1A1",
+  "ensembl": "ENSG00000240505",
+  "normalized": "cd267",
+  "protein": "CD267",
+  "specificity": "CD267 (TACI)"
+ },
+ {
+  "clone": "11C1",
+  "ensembl": "ENSG00000159958",
+  "normalized": "cd268",
+  "protein": "CD268",
+  "specificity": "CD268 (BAFF-R)"
+ },
+ {
+  "clone": "19F2",
+  "ensembl": "ENSG00000048462",
+  "normalized": "cd269",
+  "protein": "CD269",
+  "specificity": "CD269 (BCMA)"
+ },
+ {
+  "clone": "O323",
+  "ensembl": "ENSG00000139193",
+  "normalized": "cd27",
+  "protein": "CD27",
+  "specificity": "CD27"
+ },
+ {
+  "clone": "122",
+  "ensembl": "ENSG00000157873",
+  "normalized": "cd270",
+  "protein": "CD270",
+  "specificity": "CD270 (HVEM, TR2)"
+ },
+ {
+  "clone": "ME20.4",
+  "ensembl": "ENSG00000064300",
+  "normalized": "cd271",
+  "protein": "CD271",
+  "specificity": "CD271 (NGFR)"
+ },
+ {
+  "clone": "MIH26",
+  "ensembl": "ENSG00000186265",
+  "normalized": "cd272",
+  "protein": "CD272",
+  "specificity": "CD272 (BTLA)"
+ },
+ {
+  "clone": "24F.10C12",
+  "ensembl": "ENSG00000197646",
+  "normalized": "cd273",
+  "protein": "CD273",
+  "specificity": "CD273 (B7-DC, PD-L2)"
+ },
+ {
+  "clone": "29E.2A3",
+  "ensembl": "ENSG00000120217",
+  "normalized": "cd274",
+  "protein": "CD274",
+  "specificity": "CD274 (B7-H1, PD-L1)"
+ },
+ {
+  "clone": "2D3",
+  "ensembl": "ENSG00000160223",
+  "normalized": "cd275-1",
+  "protein": "CD275_1",
+  "specificity": "CD275 (B7-H2, ICOSL)"
+ },
+ {
+  "clone": "9F.8A4",
+  "ensembl": "ENSG00000160223",
+  "normalized": "cd275-2",
+  "protein": "CD275_2",
+  "specificity": "CD275 (B7-H2, B7-RP1, ICOSL)"
+ },
+ {
+  "clone": "C398.4A",
+  "ensembl": "ENSMUSG00000026009, ENSG00000163600",
+  "normalized": "cd278",
+  "protein": "CD278",
+  "specificity": "CD278 (ICOS)"
+ },
+ {
+  "clone": "EH12.2H7",
+  "ensembl": "ENSG00000188389",
+  "normalized": "cd279",
+  "protein": "CD279",
+  "specificity": "CD279 (PD-1)"
+ },
+ {
+  "clone": "CD28.2",
+  "ensembl": "ENSG00000178562",
+  "normalized": "cd28",
+  "protein": "CD28",
+  "specificity": "CD28"
+ },
+ {
+  "clone": "HTA125",
+  "ensembl": "ENSG00000136869",
+  "normalized": "cd284",
+  "protein": "CD284",
+  "specificity": "CD284 (TLR4)"
+ },
+ {
+  "clone": "TS2/16",
+  "ensembl": "ENSG00000150093",
+  "normalized": "cd29",
+  "protein": "CD29",
+  "specificity": "CD29"
+ },
+ {
+  "clone": "BM16",
+  "ensembl": "ENSG00000183134",
+  "normalized": "cd294",
+  "protein": "CD294",
+  "specificity": "CD294 (CRTH2)"
+ },
+ {
+  "clone": "UCHT1",
+  "ensembl": "ENSG00000167286",
+  "normalized": "cd3-1",
+  "protein": "CD3_1",
+  "specificity": "CD3"
+ },
+ {
+  "clone": "SK7",
+  "ensembl": "ENSG00000198851",
+  "normalized": "cd3-2",
+  "protein": "CD3_2",
+  "specificity": "CD3"
+ },
+ {
+  "clone": "BY88",
+  "ensembl": "ENSG00000120949",
+  "normalized": "cd30",
+  "protein": "CD30",
+  "specificity": "CD30"
+ },
+ {
+  "clone": "H037G3",
+  "ensembl": "ENSG00000132514",
+  "normalized": "cd301",
+  "protein": "CD301",
+  "specificity": "CD301 (CLEC10A)"
+ },
+ {
+  "clone": "201A",
+  "ensembl": "ENSG00000198178",
+  "normalized": "cd303",
+  "protein": "CD303",
+  "specificity": "CD303 (BDCA-2)"
+ },
+ {
+  "clone": "12C2",
+  "ensembl": "ENSG00000099250",
+  "normalized": "cd304",
+  "protein": "CD304",
+  "specificity": "CD304 (Neuropilin-1)"
+ },
+ {
+  "clone": "NKTA255",
+  "ensembl": "ENSG00000167613",
+  "normalized": "cd305",
+  "protein": "CD305",
+  "specificity": "CD305 (LAIR1)"
+ },
+ {
+  "clone": "H5/FcRL3",
+  "ensembl": "ENSG00000160856",
+  "normalized": "cd307c/fcrl3",
+  "protein": "CD307c/FcRL3",
+  "specificity": "CD307c/FcRL3"
+ },
+ {
+  "clone": "413D12",
+  "ensembl": "ENSG00000163518",
+  "normalized": "cd307d",
+  "protein": "CD307d",
+  "specificity": "CD307d (FcRL4)"
+ },
+ {
+  "clone": "509f6",
+  "ensembl": "ENSG00000143297",
+  "normalized": "cd307e",
+  "protein": "CD307e",
+  "specificity": "CD307e (FcRL5)"
+ },
+ {
+  "clone": "7D4-6",
+  "ensembl": "ENSG00000128052",
+  "normalized": "cd309",
+  "protein": "CD309",
+  "specificity": "CD309 (VEGFR2)"
+ },
+ {
+  "clone": "WM59",
+  "ensembl": "ENSG00000261371",
+  "normalized": "cd31",
+  "protein": "CD31",
+  "specificity": "CD31"
+ },
+ {
+  "clone": "1D11",
+  "ensembl": "ENSG00000213809",
+  "normalized": "cd314",
+  "protein": "CD314",
+  "specificity": "CD314 (NKG2D)"
+ },
+ {
+  "clone": "162.1",
+  "ensembl": "ENSG00000026751",
+  "normalized": "cd319",
+  "protein": "CD319",
+  "specificity": "CD319 (CRACC)"
+ },
+ {
+  "clone": "67A4",
+  "ensembl": "ENSG00000039068",
+  "normalized": "cd324",
+  "protein": "CD324",
+  "specificity": "CD324 (E-Cadherin)"
+ },
+ {
+  "clone": "8C11",
+  "ensembl": "ENSG00000170558",
+  "normalized": "cd325",
+  "protein": "CD325",
+  "specificity": "CD325 (N-Cadherin)"
+ },
+ {
+  "clone": "900",
+  "ensembl": "ENSG00000189430",
+  "normalized": "cd335",
+  "protein": "CD335",
+  "specificity": "CD335 (NKp46)"
+ },
+ {
+  "clone": "P30-15",
+  "ensembl": "ENSG00000204475",
+  "normalized": "cd337",
+  "protein": "CD337",
+  "specificity": "CD337 (NKp30)"
+ },
+ {
+  "clone": "5D3",
+  "ensembl": "ENSG00000118777",
+  "normalized": "cd338",
+  "protein": "CD338",
+  "specificity": "CD338 (ABCG2)"
+ },
+ {
+  "clone": "581",
+  "ensembl": "ENSG00000174059",
+  "normalized": "cd34",
+  "protein": "CD34",
+  "specificity": "CD34"
+ },
+ {
+  "clone": "24D2",
+  "ensembl": "ENSG00000141736",
+  "normalized": "cd340",
+  "protein": "CD340",
+  "specificity": "CD340 (erbB2/HER-2)"
+ },
+ {
+  "clone": "E11",
+  "ensembl": "ENSG00000203710",
+  "normalized": "cd35",
+  "protein": "CD35",
+  "specificity": "CD35"
+ },
+ {
+  "clone": "TREM-26",
+  "ensembl": "ENSG00000124731",
+  "normalized": "cd354",
+  "protein": "CD354",
+  "specificity": "CD354"
+ },
+ {
+  "clone": "108-17",
+  "ensembl": "ENSG00000186891",
+  "normalized": "cd357",
+  "protein": "CD357",
+  "specificity": "CD357 (GITR)"
+ },
+ {
+  "clone": "5-271",
+  "ensembl": "ENSG00000135218",
+  "normalized": "cd36",
+  "protein": "CD36",
+  "specificity": "CD36"
+ },
+ {
+  "clone": "F38-2E2",
+  "ensembl": "ENSG00000135077",
+  "normalized": "cd366",
+  "protein": "CD366",
+  "specificity": "CD366 (Tim-3)"
+ },
+ {
+  "clone": "8F9",
+  "ensembl": "ENSG00000197992",
+  "normalized": "cd370",
+  "protein": "CD370",
+  "specificity": "CD370 (CLEC9A/DNGR1)"
+ },
+ {
+  "clone": "HIT2",
+  "ensembl": "ENSG00000004468",
+  "normalized": "cd38-1",
+  "protein": "CD38_1",
+  "specificity": "CD38"
+ },
+ {
+  "clone": "HB-7",
+  "ensembl": "ENSG00000004468",
+  "normalized": "cd38-2",
+  "protein": "CD38_2",
+  "specificity": "CD38"
+ },
+ {
+  "clone": "A1",
+  "ensembl": "ENSG00000138185",
+  "normalized": "cd39",
+  "protein": "CD39",
+  "specificity": "CD39"
+ },
+ {
+  "clone": "SK3",
+  "ensembl": "ENSG00000010610",
+  "normalized": "cd4-1",
+  "protein": "CD4_1",
+  "specificity": "CD4"
+ },
+ {
+  "clone": "RPA-T4",
+  "ensembl": "ENSG00000010610",
+  "normalized": "cd4-2",
+  "protein": "CD4_2",
+  "specificity": "CD4"
+ },
+ {
+  "clone": "5C3",
+  "ensembl": "ENSG00000101017",
+  "normalized": "cd40",
+  "protein": "CD40",
+  "specificity": "CD40"
+ },
+ {
+  "clone": "HIP8",
+  "ensembl": "ENSG00000005961",
+  "normalized": "cd41",
+  "protein": "CD41",
+  "specificity": "CD41"
+ },
+ {
+  "clone": "HIP1",
+  "ensembl": "ENSG00000203618",
+  "normalized": "cd42b",
+  "protein": "CD42b",
+  "specificity": "CD42b"
+ },
+ {
+  "clone": "CD43-10G7",
+  "ensembl": "ENSG00000197471",
+  "normalized": "cd43",
+  "protein": "CD43",
+  "specificity": "CD43"
+ },
+ {
+  "clone": "IM7",
+  "ensembl": "ENSMUSG00000005087, ENSG00000026508",
+  "normalized": "cd44-1",
+  "protein": "CD44_1",
+  "specificity": "CD44"
+ },
+ {
+  "clone": "BJ18",
+  "ensembl": "ENSG00000026508",
+  "normalized": "cd44-2",
+  "protein": "CD44_2",
+  "specificity": "CD44"
+ },
+ {
+  "clone": "2D1",
+  "ensembl": "ENSG00000081237",
+  "normalized": "cd45-1",
+  "protein": "CD45_1",
+  "specificity": "CD45"
+ },
+ {
+  "clone": "HI30",
+  "ensembl": "ENSG00000081237",
+  "normalized": "cd45-2",
+  "protein": "CD45_2",
+  "specificity": "CD45"
+ },
+ {
+  "clone": "HI100",
+  "ensembl": "ENSG00000081237",
+  "normalized": "cd45ra",
+  "protein": "CD45RA",
+  "specificity": "CD45RA"
+ },
+ {
+  "clone": "MEM-55",
+  "ensembl": "ENSG00000081237",
+  "normalized": "cd45rb",
+  "protein": "CD45RB",
+  "specificity": "CD45RB"
+ },
+ {
+  "clone": "UCHL1",
+  "ensembl": "ENSG00000081237",
+  "normalized": "cd45ro",
+  "protein": "CD45RO",
+  "specificity": "CD45RO"
+ },
+ {
+  "clone": "TRA-2-10",
+  "ensembl": "ENSG00000117335",
+  "normalized": "cd46",
+  "protein": "CD46",
+  "specificity": "CD46"
+ },
+ {
+  "clone": "CC2C6",
+  "ensembl": "ENSG00000196776",
+  "normalized": "cd47",
+  "protein": "CD47",
+  "specificity": "CD47"
+ },
+ {
+  "clone": "BJ40",
+  "ensembl": "ENSG00000117091",
+  "normalized": "cd48",
+  "protein": "CD48",
+  "specificity": "CD48"
+ },
+ {
+  "clone": "TS2/7",
+  "ensembl": "ENSG00000213949",
+  "normalized": "cd49a",
+  "protein": "CD49a",
+  "specificity": "CD49a"
+ },
+ {
+  "clone": "P1E6-C5",
+  "ensembl": "ENSG00000164171",
+  "normalized": "cd49b",
+  "protein": "CD49b",
+  "specificity": "CD49b"
+ },
+ {
+  "clone": "9F10",
+  "ensembl": "ENSG00000115232",
+  "normalized": "cd49d",
+  "protein": "CD49d",
+  "specificity": "CD49d"
+ },
+ {
+  "clone": "HI186",
+  "ensembl": "ENSG00000169442",
+  "normalized": "cd52",
+  "protein": "CD52",
+  "specificity": "CD52"
+ },
+ {
+  "clone": "HA58",
+  "ensembl": "ENSG00000090339",
+  "normalized": "cd54",
+  "protein": "CD54",
+  "specificity": "CD54"
+ },
+ {
+  "clone": "JS11",
+  "ensembl": "ENSG00000196352",
+  "normalized": "cd55",
+  "protein": "CD55",
+  "specificity": "CD55"
+ },
+ {
+  "clone": "5.1H11",
+  "ensembl": "ENSG00000149294",
+  "normalized": "cd56-1",
+  "protein": "CD56_1",
+  "specificity": "CD56 (NCAM)"
+ },
+ {
+  "clone": "QA17A16",
+  "ensembl": "ENSG00000149294",
+  "normalized": "cd56-2",
+  "protein": "CD56_2",
+  "specificity": "CD56 (NCAM)"
+ },
+ {
+  "clone": "QA17A04",
+  "ensembl": "ENSG00000109956",
+  "normalized": "cd57",
+  "protein": "CD57",
+  "specificity": "CD57"
+ },
+ {
+  "clone": "p282 (H19)",
+  "ensembl": "ENSG00000085063",
+  "normalized": "cd59",
+  "protein": "CD59",
+  "specificity": "CD59"
+ },
+ {
+  "clone": "VI-PL2",
+  "ensembl": "ENSG00000259207",
+  "normalized": "cd61",
+  "protein": "CD61",
+  "specificity": "CD61"
+ },
+ {
+  "clone": "HAE-1f",
+  "ensembl": "ENSG00000007908",
+  "normalized": "cd62e",
+  "protein": "CD62E",
+  "specificity": "CD62E"
+ },
+ {
+  "clone": "AK4",
+  "ensembl": "ENSG00000174175",
+  "normalized": "cd62p",
+  "protein": "CD62P",
+  "specificity": "CD62P (P-Selectin)"
+ },
+ {
+  "clone": "H5C6",
+  "ensembl": "ENSG00000135404",
+  "normalized": "cd63",
+  "protein": "CD63",
+  "specificity": "CD63"
+ },
+ {
+  "clone": "10.1",
+  "ensembl": "ENSG00000150337",
+  "normalized": "cd64",
+  "protein": "CD64",
+  "specificity": "CD64"
+ },
+ {
+  "clone": "ASL-32",
+  "ensembl": "ENSG00000079385",
+  "normalized": "cd66a/c/e",
+  "protein": "CD66a/c/e",
+  "specificity": "CD66a/c/e"
+ },
+ {
+  "clone": "6/40c",
+  "ensembl": "ENSG00000124469",
+  "normalized": "cd66b",
+  "protein": "CD66b",
+  "specificity": "CD66b"
+ },
+ {
+  "clone": "Y1/82A",
+  "ensembl": "ENSG00000129226",
+  "normalized": "cd68",
+  "protein": "CD68",
+  "specificity": "CD68"
+ },
+ {
+  "clone": "FN50",
+  "ensembl": "ENSG00000110848",
+  "normalized": "cd69",
+  "protein": "CD69",
+  "specificity": "CD69"
+ },
+ {
+  "clone": "113-16",
+  "ensembl": "ENSG00000125726",
+  "normalized": "cd70",
+  "protein": "CD70",
+  "specificity": "CD70"
+ },
+ {
+  "clone": "CY1G4",
+  "ensembl": "ENSG00000072274",
+  "normalized": "cd71",
+  "protein": "CD71",
+  "specificity": "CD71"
+ },
+ {
+  "clone": "3F3",
+  "ensembl": "ENSG00000137101",
+  "normalized": "cd72",
+  "protein": "CD72",
+  "specificity": "CD72"
+ },
+ {
+  "clone": "AD2",
+  "ensembl": "ENSG00000135318",
+  "normalized": "cd73",
+  "protein": "CD73",
+  "specificity": "CD73 (Ecto-5'-nucleotidase)"
+ },
+ {
+  "clone": "HM47",
+  "ensembl": "ENSG00000105369",
+  "normalized": "cd79a",
+  "protein": "CD79a",
+  "specificity": "CD79a"
+ },
+ {
+  "clone": "CB3-1",
+  "ensembl": "ENSG00000007312",
+  "normalized": "cd79b",
+  "protein": "CD79b",
+  "specificity": "CD79b (Ig\u0152\u2264)"
+ },
+ {
+  "clone": "SK1",
+  "ensembl": "ENSG00000153563",
+  "normalized": "cd8",
+  "protein": "CD8",
+  "specificity": "CD8"
+ },
+ {
+  "clone": "2D10",
+  "ensembl": "ENSG00000121594",
+  "normalized": "cd80",
+  "protein": "CD80",
+  "specificity": "CD80"
+ },
+ {
+  "clone": "5A6",
+  "ensembl": "ENSG00000110651",
+  "normalized": "cd81",
+  "protein": "CD81",
+  "specificity": "CD81 (TAPA-1)"
+ },
+ {
+  "clone": "HB15e",
+  "ensembl": "ENSG00000112149",
+  "normalized": "cd83",
+  "protein": "CD83",
+  "specificity": "CD83"
+ },
+ {
+  "clone": "17G10.2",
+  "ensembl": "ENSG00000239961",
+  "normalized": "cd85g",
+  "protein": "CD85g",
+  "specificity": "CD85g (ILT7)"
+ },
+ {
+  "clone": "IT2.2",
+  "ensembl": "ENSG00000114013",
+  "normalized": "cd86",
+  "protein": "CD86",
+  "specificity": "CD86"
+ },
+ {
+  "clone": "RPA-T8",
+  "ensembl": "ENSG00000153563",
+  "normalized": "cd8a",
+  "protein": "CD8a",
+  "specificity": "CD8a"
+ },
+ {
+  "clone": "HI9a",
+  "ensembl": "ENSG00000010278",
+  "normalized": "cd9",
+  "protein": "CD9",
+  "specificity": "CD9"
+ },
+ {
+  "clone": "50000000000",
+  "ensembl": "ENSG00000154096",
+  "normalized": "cd90",
+  "protein": "CD90",
+  "specificity": "CD90 (Thy1)"
+ },
+ {
+  "clone": "VIMD2",
+  "ensembl": "ENSG00000125810",
+  "normalized": "cd93",
+  "protein": "CD93",
+  "specificity": "CD93"
+ },
+ {
+  "clone": "DX2",
+  "ensembl": "ENSG00000026103",
+  "normalized": "cd95",
+  "protein": "CD95",
+  "specificity": "CD95 (Fas)"
+ },
+ {
+  "clone": "NK92.39",
+  "ensembl": "ENSG00000153283",
+  "normalized": "cd96",
+  "protein": "CD96",
+  "specificity": "CD96 (TACTILE)"
+ },
+ {
+  "clone": "MEM-108",
+  "ensembl": "ENSG00000168003",
+  "normalized": "cd98",
+  "protein": "CD98",
+  "specificity": "CD98"
+ },
+ {
+  "clone": "3B2/TA8",
+  "ensembl": "ENSG00000002586",
+  "normalized": "cd99",
+  "protein": "CD99",
+  "specificity": "CD99"
+ },
+ {
+  "clone": "50C1",
+  "ensembl": "ENSG00000172322",
+  "normalized": "clec12a",
+  "protein": "CLEC12A",
+  "specificity": "CD371 (CLEC12A)"
+ },
+ {
+  "clone": "AYP1",
+  "ensembl": "ENSG00000165682",
+  "normalized": "clec2",
+  "protein": "CLEC2",
+  "specificity": "CLEC1B (CLEC2)"
+ },
+ {
+  "clone": "K0124E1",
+  "ensembl": "ENSG00000168329",
+  "normalized": "cx3cr1",
+  "protein": "CX3CR1",
+  "specificity": "CX3CR1"
+ },
+ {
+  "clone": "94b/FOLR2",
+  "ensembl": "ENSG00000165457",
+  "normalized": "folate",
+  "protein": "Folate",
+  "specificity": "Folate Receptor \u0152\u2264 (FR-\u0152\u2264)"
+ },
+ {
+  "clone": "9M1-3",
+  "ensembl": "ENSG00000171916",
+  "normalized": "galectin-9",
+  "protein": "Galectin-9",
+  "specificity": "Galectin-9"
+ },
+ {
+  "clone": "2E1B02",
+  "ensembl": "ENSG00000134352",
+  "normalized": "gp130",
+  "protein": "GP130",
+  "specificity": "GP130"
+ },
+ {
+  "clone": "L243",
+  "ensembl": "ENSG00000204287",
+  "normalized": "hla-dr",
+  "protein": "HLA-DR",
+  "specificity": "HLA-DR"
+ },
+ {
+  "clone": "IA6-2",
+  "ensembl": "ENSG00000211898",
+  "normalized": "igd",
+  "protein": "IgD",
+  "specificity": "IgD"
+ },
+ {
+  "clone": "MHM-88",
+  "ensembl": "ENSG00000211899",
+  "normalized": "igm",
+  "protein": "IgM",
+  "specificity": "IgM"
+ },
+ {
+  "clone": "FIB504",
+  "ensembl": "ENSMUSG00000001281, ENSG00000139626",
+  "normalized": "integrin-7",
+  "protein": "Integrin_7",
+  "specificity": "Integrin \u0152\u22647"
+ },
+ {
+  "clone": "15C4",
+  "ensembl": "ENSG00000173391",
+  "normalized": "lox-1",
+  "protein": "LOX-1",
+  "specificity": "LOX-1"
+ },
+ {
+  "clone": "590H11G1E3",
+  "ensembl": "ENSG00000153208",
+  "normalized": "mertk",
+  "protein": "MERTK",
+  "specificity": "MERTK"
+ },
+ {
+  "clone": "MHN1-519",
+  "ensembl": "ENSG00000148400",
+  "normalized": "notch-1",
+  "protein": "Notch_1",
+  "specificity": "Notch 1"
+ },
+ {
+  "clone": "MHN3-21",
+  "ensembl": "ENSG00000074181",
+  "normalized": "notch-2",
+  "protein": "Notch_2",
+  "specificity": "Notch 3"
+ },
+ {
+  "clone": "NC-08",
+  "ensembl": "ENSG00000162493",
+  "normalized": "podoplanin",
+  "protein": "Podoplanin",
+  "specificity": "Podoplanin"
+ },
+ {
+  "clone": "RTK4174",
+  "ensembl": "NA",
+  "normalized": "rag-igg2c",
+  "protein": "Rag_IgG2c",
+  "specificity": "Rat IgG2c, \u0152\u222b Isotype Control"
+ },
+ {
+  "clone": "RTK2071",
+  "ensembl": "NA",
+  "normalized": "rat-igg1-1",
+  "protein": "Rat_IgG1_1",
+  "specificity": "Rat IgG1, \u0152\u222b Isotype Control"
+ },
+ {
+  "clone": "G0114F7",
+  "ensembl": "NA",
+  "normalized": "rat-igg1-2",
+  "protein": "Rat_IgG1_2",
+  "specificity": "Rat IgG1, \u0152\u00aa Isotype Control"
+ },
+ {
+  "clone": "RTK4530",
+  "ensembl": "NA",
+  "normalized": "rat-igg2b",
+  "protein": "Rat_IgG2b",
+  "specificity": "Rat IgG2b, \u0152\u222b Isotype Control"
+ },
+ {
+  "clone": "7C9",
+  "ensembl": "ENSG00000105366",
+  "normalized": "siglec-8",
+  "protein": "Siglec-8",
+  "specificity": "Siglec-8"
+ },
+ {
+  "clone": "B1",
+  "ensembl": "NA",
+  "normalized": "tcr-1",
+  "protein": "TCR_1",
+  "specificity": "TCR \u0152\u2265/\u0152\u00a5"
+ },
+ {
+  "clone": "IP26",
+  "ensembl": "NA",
+  "normalized": "tcr-2",
+  "protein": "TCR_2",
+  "specificity": "TCR a/\u0152\u2264"
+ },
+ {
+  "clone": "B6",
+  "ensembl": "NA",
+  "normalized": "tcr-v-2",
+  "protein": "TCR_V_2",
+  "specificity": "TCR Vd2"
+ },
+ {
+  "clone": "6B11",
+  "ensembl": "NA",
+  "normalized": "tcr-v-24-j-18",
+  "protein": "TCR_V_24_J_18",
+  "specificity": "TCR Va24-Ja18 (iNKT cell)"
+ },
+ {
+  "clone": "3C10",
+  "ensembl": "NA",
+  "normalized": "tcr-v-7.2",
+  "protein": "TCR_V_7.2",
+  "specificity": "TCR Va7.2"
+ },
+ {
+  "clone": "B3",
+  "ensembl": "ENSG00000213809",
+  "normalized": "tcr-v-9",
+  "protein": "TCR_V_9",
+  "specificity": "TCR V\u0152\u22659"
+ },
+ {
+  "clone": "A15153G",
+  "ensembl": "ENSG00000181847",
+  "normalized": "tigit",
+  "protein": "TIGIT",
+  "specificity": "TIGIT (VSTM3)"
+ },
+ {
+  "clone": "9F4",
+  "ensembl": "ENSG00000145850",
+  "normalized": "tim-4",
+  "protein": "TIM-4",
+  "specificity": "Tim-4"
+ },
+ {
+  "clone": "1D3",
+  "ensembl": "ENSG00000205755",
+  "normalized": "tslpr",
+  "protein": "TSLPR",
+  "specificity": "TSLPR (TSLP-R)"
+ },
+ {
+  "clone": "9D9F9",
+  "ensembl": "ENSG00000037280",
+  "normalized": "vegfr-3",
+  "protein": "VEGFR-3",
+  "specificity": "VEGFR-3"
+ },
+ {
+  "clone": "S15046E",
+  "ensembl": "ENSG00000173578",
+  "normalized": "xcr1",
+  "protein": "XCR1",
+  "specificity": "XCR1"
+ }
+]

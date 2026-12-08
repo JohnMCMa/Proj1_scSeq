@@ -59,10 +59,22 @@ class DatasetEntry:
 
 
 @dataclass
+class MergeSpec:
+    """How to combine component datasets into one logical dataset."""
+
+    name: str
+    components: list[str] = field(default_factory=list)
+    join: str = ""            # join key (e.g. "barcode")
+    primary_rna: str = ""     # which component is the RNA primary
+    notes: str = ""
+
+
+@dataclass
 class DatasetManifest:
     """A collection of :class:`DatasetEntry` keyed by name."""
 
     entries: dict[str, DatasetEntry] = field(default_factory=dict)
+    merges: dict[str, MergeSpec] = field(default_factory=dict)
     root: Path = field(default_factory=lambda: Path("."))
 
     # -- load / save ----------------------------------------------------- #
@@ -75,6 +87,8 @@ class DatasetManifest:
         manifest = cls(root=root)
         for name, rec in (doc.get("datasets") or {}).items():
             manifest.entries[name] = DatasetEntry(name=name, **(rec or {}))
+        for name, rec in (doc.get("merges") or {}).items():
+            manifest.merges[name] = MergeSpec(name=name, **(rec or {}))
         return manifest
 
     def save(self, path: str | Path) -> None:
@@ -94,6 +108,19 @@ class DatasetManifest:
     def ingest_format(self, name: str) -> str:
         """Return the ingest format for a dataset ("10x_mtx_tar", "h5ad", ...)."""
         return self.get(name).ingest_format or "h5ad"
+
+    # -- merges ---------------------------------------------------------- #
+    def merge_components(self, merge_name: str) -> list[DatasetEntry]:
+        """Return the component entries for a logical merge, in order."""
+        spec = self.merges.get(merge_name)
+        if spec is None:
+            raise KeyError(f"unknown merge: {merge_name!r}; known: {sorted(self.merges)}")
+        return [self.get(c) for c in spec.components]
+
+    def merge_spec(self, merge_name: str) -> MergeSpec:
+        if merge_name not in self.merges:
+            raise KeyError(f"unknown merge: {merge_name!r}; known: {sorted(self.merges)}")
+        return self.merges[merge_name]
 
     # -- access ---------------------------------------------------------- #
     def get(self, name: str) -> DatasetEntry:

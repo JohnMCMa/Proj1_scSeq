@@ -97,6 +97,23 @@ absent). Consider reporting the metadata error to CELLxGENE curation.
   component's mean should sit at the isotype level). A channel whose negative
   mode is far below the isotype level indicates a failed GMM fit (flagged).
 
+## Resolved: antibody panel naming mismatch (XLSX vs GEO features file)
+
+The GSE164378 antibody panel exists in two sources with **different name
+conventions**: the GEO supplementary XLSX (`GSE164378_Antibody_HTO_info.xlsx`,
+sheet "228 antibody panel (3')") uses **underscores** (`CD3_1`, `CD4_2`,
+`CD56_1`, `CD45_2`), while the GEO ADT features file (GSM5008738) uses
+**hyphens** (`CD3-1`, `CD4-2`, `CD56-1`, `CD45-2`). Same 228 antibodies,
+different separator. Any cross-reference between the panel definition and the
+ADT matrix must normalize the separator (hyphen ↔ underscore) or lookups
+silently miss. `scripts/parse_antibody_panel.py` normalizes to a canonical
+form and emits `tests/golden/antibody_panel_228.json`; `tests/test_antibody_panel.py`
+validates that every `PREFERRED_CLONES` entry resolves against the authoritative
+panel under normalization. All 10 preferred clones (CD3-1, CD4-2, CD8, CD56-1,
+CD19, CD14, CD11c, CD45-2, CD45RA, CD45RO) resolve; no normalized-name
+collisions across the 228 entries. CD45RA/CD45RO correctly share one Ensembl
+ID (PTPRC/CD45, ENSG00000081237) — they are isoforms, not distinct genes.
+
 ## Resolved: byte-exact float checksums are not cross-platform stable
 
 CI caught that golden tests asserting exact SHA-256 checksums of float64 arrays
