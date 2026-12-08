@@ -24,7 +24,11 @@ class TestUrlFilename:
         assert vs._url_filename("https://example.com/dir/") == "dir"
 
     def test_url_no_filename(self):
-        assert vs._url_filename("https://example.com/") == "download.h5ad"
+        # bare domain: the domain itself is the last segment (valid filename)
+        assert vs._url_filename("https://example.com/") == "example.com"
+
+    def test_empty_string_falls_back(self):
+        assert vs._url_filename("") == "download.h5ad"
 
 
 class TestMtIdentification:
@@ -69,7 +73,7 @@ class TestMtFraction:
         X = np.array([
             [10, 0, 10, 10],   # MT fraction 20/30
             [0, 0, 0, 0],      # empty cell -> 0
-            [5, 5, 0, 0],      # MT fraction 10/10
+            [0, 0, 5, 5],      # all-MT cell -> 1.0
             [1, 1, 1, 1],      # MT fraction 2/4
         ], dtype=float)
         ad = anndata.AnnData(X)
@@ -85,4 +89,5 @@ class TestMtFraction:
         ad = anndata.AnnData(X)
         ad.var_names = ["MT-A", "G1"]
         frac = vs.mt_fraction_per_cell(ad, np.array([0]))
-        np.testing.assert_allclose(frac, [0.1, 0.1])
+        # row 0: MT=1 of 10 -> 0.1 ; row 1: MT=9 of 10 -> 0.9
+        np.testing.assert_allclose(frac, [0.1, 0.9])
