@@ -12,7 +12,15 @@ from .core import (
     run_pipeline,
 )
 from .config import SEED, POSTERIOR_THRESHOLD
-from .gating import GateResult, gate_marker, gate_panel
+from .gating import (
+    GateResult,
+    gate_marker,
+    gate_panel,
+    gate_l1_labels,
+    L1_GATE_MARKERS,
+    PREFERRED_CLONES,
+    ISOTYPE_MARKERS,
+)
 
 __version__ = "0.1.0"
 
@@ -26,5 +34,9 @@ __all__ = [
     "GateResult",
     "gate_marker",
     "gate_panel",
+    "gate_l1_labels",
+    "L1_GATE_MARKERS",
+    "PREFERRED_CLONES",
+    "ISOTYPE_MARKERS",
     "__version__",
 ]

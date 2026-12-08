@@ -127,6 +127,38 @@ def main() -> None:
         true_pos=true_pos,
     )
 
+    # 7) L1 gating fixture: synthetic multi-marker panel with known truth.
+    #    Build clean bimodal channels per lineage marker so the mutually
+    #    exclusive L1 assignment is testable end-to-end.
+    rng = np.random.default_rng(SEED)
+    n_cells = 400
+    # per-cell truth: each cell belongs to exactly one lineage (or none)
+    lineages = ["CD4 T", "CD8 T", "NK", "B", "Mono", "DC", "other T"]
+    lineage_of_cell = np.array([lineages[i % len(lineages)] for i in range(n_cells)])
+    # marker channels: positive cells get high values, negatives low
+    # markers needed: CD3-1, CD4-2, CD8, CD56-1, CD19, CD14, CD11c
+    marker_defs = {
+        "CD3-1": {"CD4 T": (6.0, 1.0), "CD8 T": (6.0, 1.0), "other T": (6.0, 1.0)},
+        "CD4-2": {"CD4 T": (6.0, 1.0)},
+        "CD8": {"CD8 T": (6.0, 1.0)},
+        "CD56-1": {"NK": (6.0, 1.0)},
+        "CD19": {"B": (6.0, 1.0)},
+        "CD14": {"Mono": (6.0, 1.0)},
+        "CD11c": {"DC": (6.0, 1.0)},
+    }
+    neg_loc, neg_scale = 1.0, 0.5
+    pos_loc, pos_scale = 6.0, 1.0
+    channels = {}
+    for marker, pos_by_lineage in marker_defs.items():
+        ch = np.full(n_cells, np.nan)
+        for i, lin in enumerate(lineage_of_cell):
+            if lin in pos_by_lineage:
+                ch[i] = rng.normal(loc=pos_loc, scale=pos_scale)
+            else:
+                ch[i] = rng.normal(loc=neg_loc, scale=neg_scale)
+        channels[marker] = np.maximum(0.0, ch)
+    np.savez(GOLDEN / "l1_fixture.npz", **channels, lineage_of_cell=lineage_of_cell)
+
     print("golden fixtures written to", GOLDEN)
 
 

@@ -13,6 +13,20 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
 
 ## Standing policies
 
+### 0. Gating policy (finalized)
+
+- **Symmetric 90% confidence rule**: GMM gating calls a cell +/- only when the
+  posterior of the higher-mean component is >= 0.9 (positive) or <= 0.1
+  (negative); otherwise **no-call (NaN)**. No-call cells are dropped from L1
+  assignment, never guessed. `POSTERIOR_THRESHOLD = 0.9`.
+- **Mutually exclusive L1 gates**: each cell maps to at most one category
+  (CD4 T, CD8 T, NK, B, Mono, DC, other T) or "unassigned"; contradictions
+  (matching >1 category) are unassigned and counted.
+- **Preferred clones** (encode only these; ignore + log redundant): CD3-1 (T),
+  CD4-2 (CD4), CD8 (CD8), CD56-1 (NK), CD19 (B), CD14 (Mono), CD11c (DC),
+  CD45-2 (pan-leukocyte), CD45RA/CD45RO (naive/memory). NK = CD3−CD56+.
+  Mono = CD14+. Isotype controls validate the GMM negative mode.
+
 ### 1. Seed policy — 20200208, everywhere
 
 - The single random seed for the entire project is **20200208**, defined once

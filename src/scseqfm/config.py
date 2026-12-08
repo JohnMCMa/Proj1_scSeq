@@ -10,8 +10,13 @@ SEED
 
 SEED: int = 20200208
 
-# Default decision rule for mixture-model gating: a cell is called positive
-# when the posterior of the higher-mean component exceeds this threshold.
-POSTERIOR_THRESHOLD: float = 0.5
+# Default decision rule for mixture-model gating (SYMMETRIC confidence rule):
+# a cell receives a call only when the posterior of the higher-mean component
+# is >= this value (positive) or <= 1 - this value (negative). Cells with a
+# posterior in the open interval (1 - threshold, threshold) are NO-CALL (NaN):
+# the mixture model is not confident enough to assign them. This is the
+# "minimum 90% probability" policy — at threshold=0.9 a cell needs >=90%
+# confidence in one direction to be called, else it is dropped from gating.
+POSTERIOR_THRESHOLD: float = 0.9
 
 __all__ = ["SEED", "POSTERIOR_THRESHOLD"]

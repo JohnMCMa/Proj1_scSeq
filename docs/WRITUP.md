@@ -75,6 +75,28 @@ analysis; the CELLxGENE field is wrong. If we ever rely on the hosted file's
 MT fraction for QC, remember it is not comparable to 3' references (mt-rRNA
 absent). Consider reporting the metadata error to CELLxGENE curation.
 
+## Gating scheme (project decisions, finalized)
+
+- **Symmetric 90% confidence rule**: a cell is called +/- only when the GMM
+  posterior of the higher-mean component is >= 0.9 (positive) or <= 0.1
+  (negative); otherwise it is **no-call (NaN)**. No-call cells are dropped from
+  L1 assignment (not guessed). `POSTERIOR_THRESHOLD = 0.9` in `config.py`.
+- **Mutually exclusive L1 gates**: each cell maps to at most one category
+  (CD4 T, CD8 T, NK, B, Mono, DC, other T) or "unassigned". A cell matching
+  two categories is a contradiction → unassigned (counted in the report).
+- **Preferred clones (BioLegend)**: CD3-1 (T), CD4-2 (CD4), CD8 (CD8),
+  CD56-1 (NK), CD19 (B), CD14 (Mono), CD11c (DC), CD45-2 (pan-leukocyte),
+  CD45RA/CD45RO (naive/memory). Redundant clones (CD3-2, CD4-1, CD8a, CD56-2,
+  CD45-1) are ignored and logged. Encoded in `PREFERRED_CLONES`.
+- **NK = CD3−CD56+** (classical definition), not CD3+CD56+.
+- **Monocyte = CD14+** (the earlier "CD56+" was a typo).
+- **CD45-2** is the pan-leukocyte (lymphocyte/non-lymphocyte lineage) channel;
+  **naive/memory uses CD45RA/CD45RO** (isoform-specific), not CD45-2.
+- **Isotype controls** (Rat-IgG1-1, Rat-IgG1-2, Rat-IgG2b, Rag-IgG2c) gate
+  through the same pipeline and **validate the GMM negative mode** (the negative
+  component's mean should sit at the isotype level). A channel whose negative
+  mode is far below the isotype level indicates a failed GMM fit (flagged).
+
 ## Resolved: byte-exact float checksums are not cross-platform stable
 
 CI caught that golden tests asserting exact SHA-256 checksums of float64 arrays
