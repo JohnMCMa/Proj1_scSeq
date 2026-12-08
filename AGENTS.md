@@ -1,0 +1,124 @@
+# AGENTS.md — project instructions for agents and contributors
+
+Standing policies for this repository. They are non-negotiable defaults; any
+deviation must be an explicit, recorded decision (see `docs/WRITUP.md` for
+failure cases and `docs/AI_USAGE.md` for AI-assistance provenance).
+
+## Mission
+
+Evaluate how much protein-defined immune structure RNA-only foundation-model
+embeddings recover, compared with totalVI using both modalities. Headline
+reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
+(results/limits/figure first) and `docs/WRITUP.md` (one-page write-up).
+
+## Standing policies
+
+### 1. Seed policy — 20200208, everywhere
+
+- The single random seed for the entire project is **20200208**, defined once
+  in `src/scseqfm/config.py` (`SEED`). Every seed-accepting function defaults
+  to it: GMM gating, donor/study splits, model init, fixture generation.
+- Never hardcode a different seed in library code. Tests that deliberately vary
+  the seed (to prove seed-sensitivity) pass it explicitly as an argument.
+
+### 2. Golden fixtures are regression snapshots
+
+- `tests/golden/` holds small synthetic fixtures with committed expected
+  outputs. They are the regression baseline: if code behavior changes, tests
+  must fail.
+- Regenerate with `scripts/make_golden.py` **only** when the scientific spec
+  intentionally changes; commit the fixture diff with an explanatory message.
+  Never regenerate to "make tests pass" after an accidental regression.
+- Tests must never mutate fixtures in place — pipeline outputs go to `tmp_path`
+  and are compared against the committed files.
+- Float comparisons use tolerance (`np.testing.assert_allclose`, atol=1e-8).
+  Byte-exact checksums of float arrays are **not** cross-platform stable
+  (LAPACK/BLAS backends differ in the last ULP — macOS Accelerate vs Linux
+  OpenBLAS; CI caught this). Never reintroduce exact-byte float assertions.
+
+### 3. Data provenance — nothing large in git
+
+- Raw data never enters git (`data/raw/`, `data/curated/` are gitignored).
+  The reproducibility source of truth is
+  `data/manifests/datasets.lock.yaml`: source, accession, URL, SHA-256, size,
+  assembly, modality, labels, ingest format, notes.
+- After downloading any dataset, lock its checksum:
+  `python scripts/lock_dataset.py --dataset <name> --path <file>`
+- The pipeline verifies checksums before processing; a mismatch is a hard
+  error, never a warning to ignore.
+- Derived artifacts must be reproducible from locked inputs + committed code
+  only. No step may depend on untracked manual edits.
+
+### 4. Determinism and dependency layering
+
+- `core.py`, `harmonize.py`, `splits.py`, `metrics.py`, `gating.py` are pure
+  and deterministic: same input → same output. Keep these NumPy/scikit-learn
+  only — no torch/scanpy/anndata imports in them.
+- Heavy dependencies live behind the adapters in `src/scseqfm/models/` and must
+  raise `DependencyMissing` with an actionable message when absent, so the repo
+  imports and the test suite runs on a bare machine.
+- `deterministic_embed` removes SVD sign ambiguity by convention (largest
+  |value| entry of each component made positive). Preserve this if touched.
+
+### 5. Testing and CI
+
+- `pytest tests/` must pass locally before every push. GitHub Actions runs the
+  suite on Python 3.9 (ubuntu-24.04) and 3.11 (ubuntu-latest) on every push.
+  Python 3.9 is unavailable on the Ubuntu 26.04 runner image — do not "fix"
+  the matrix by dropping 3.9; the per-leg `os` pin is intentional.
+- Package supports Python >= 3.9: use `from __future__ import annotations`
+  before any `X | Y` type syntax.
+- New deterministic behavior gets a golden fixture + test in the same commit.
+
+### 6. Documentation duties
+
+- `README.md` leads with results, limits, and a figure, then how to run.
+- `docs/AI_USAGE.md` records what AI tools wrote and how it was verified —
+  update it whenever AI-assisted code lands.
+- `docs/WRITUP.md` collects failure cases; document every surprising finding
+  (platform-dependent floats, label-schema quirks, join losses) there.
+- `docs/DATA.md` is the data-acquisition guide; keep it in sync with the
+  manifest.
+
+## Verified data facts (do not re-derive)
+
+- **Hao et al. 2021 = GSE164378.** RNA: GSM5008737 — 33,538 features keyed by
+  gene **symbol** (not Ensembl). ADT: GSM5008738 — exactly **228 antibodies**,
+  BioLegend-style names, including isotype controls (Rat-IgG1-1, Rat-IgG1-2,
+  Rat-IgG2b, Rag-IgG2c) and redundant clones (CD4-1/CD4-2, CD3-1/CD3-2,
+  CD8+CD8a, CD56-1/CD56-2, CD45-1/CD45-2). RNA and ADT barcodes are
+  **byte-identical** (161,764 cells, `{lane}_`-prefixed). Cell-level metadata
+  (donor P1–P8, celltype.l1/l2/l3, Batch, time) ships as
+  `GSE164378_sc.meta.data_3P.csv.gz`; its index equals the barcode list in
+  order. A 5' library set (GSM5008740-41-42) and HTO (GSM5008739) also exist.
+- **GSE151511 CAR-T**: tarball-of-tarballs. Outer `GSE151511_RAW.tar` contains
+  24 `GSM45798xx_acNN_bc_matrix.tar.gz`, one patient each; read with
+  `scanpy.read_10x_mtx(dir, prefix="acNN_")` (prefix = sample code + `_`).
+  hg19-based; sample→donor mapping and response labels must come from GEO
+  sample characteristics (not in the matrix files).
+- **CELLxGENE copy of Hao** (`4078abd1-063d-4b35-aa04-324dddf8244e.h5ad`):
+  same cellular barcodes as GSE164378 (user-confirmed); RNA-only (no ADT);
+  schema 7.1.0 — genes Ensembl-keyed per schema; obs carries `donor_id`,
+  `celltype_l1`, `celltype_l2` (submitter extras, not schema-required).
+
+## Common commands
+
+```bash
+pytest tests/ -q                                  # full suite (58 tests)
+./.venv/bin/python scripts/make_golden.py          # regenerate fixtures (intentional spec changes only)
+./.venv/bin/python scripts/lock_dataset.py --dataset <name> --path <file>   # lock a downloaded dataset
+nextflow run main.nf -resume                       # full pipeline
+```
+
+## Repository map
+
+```
+src/scseqfm/        core.py harmonize.py splits.py metrics.py gating.py data.py config.py models/
+tests/              pytest suite; tests/golden/ = committed regression fixtures
+scripts/            make_golden.py, lock_dataset.py
+main.nf modules.nf  Nextflow pipeline (ingest → harmonize → embed → evaluate → report)
+data/manifests/     datasets.lock.yaml — reproducibility source of truth (committed)
+data/raw/            downloaded datasets (gitignored)
+docs/               AI_USAGE.md, DATA.md, WRITUP.md
+.github/workflows/  ci.yml — pytest matrix on every push
+```
