@@ -1,5 +1,7 @@
 # scSeq Foundation Models: RNA-only embedding recovery of protein-defined immune structure
 
+![CI](https://github.com/JohnMCMa/Proj1_scSeq/actions/workflows/ci.yml/badge.svg)
+
 ## Headline result
 
 > **TODO: one-sentence finding.** e.g., "Geneformer zero-shot RNA embeddings recover X% of protein-defined immune structure (macro-F1) compared to totalVI using both modalities (Y%), with Z% rare-type recall on donor-held-out splits."
