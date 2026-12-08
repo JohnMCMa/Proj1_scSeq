@@ -74,6 +74,50 @@ data/
     datasets.lock.yaml      # committed; source of truth for provenance
 ```
 
+## Fetching datasets (download -> verify -> lock)
+
+`scripts/fetch_dataset.py` reads the dataset URL from the manifest, downloads it
+to `data/raw/`, verifies against the locked SHA-256 (hard error on mismatch),
+and with `--lock` writes the checksum back on first fetch. Run from anywhere —
+paths resolve relative to the repo root.
+
+```bash
+# Hao et al. 2021 (three physical sources; fetch each separately)
+./.venv/bin/python scripts/fetch_dataset.py --dataset hao2021_rna_cellxgene --lock   # RNA, ~2.6 GB
+./.venv/bin/python scripts/fetch_dataset.py --dataset hao2021_adt_geo --lock          # ADT tar, 1.4 GB
+./.venv/bin/python scripts/fetch_dataset.py --dataset hao2021_antibody_info_geo --lock # panel XLSX, 31 KB
+
+# Transfer datasets
+./.venv/bin/python scripts/fetch_dataset.py --dataset cellxgene_eryilmaz_vaccine_pbmc --lock  # 1.34 GB
+./.venv/bin/python scripts/fetch_dataset.py --dataset cellxgene_indonesia_pbmc --lock          # 3.86 GB
+
+# CAR-T
+./.venv/bin/python scripts/fetch_dataset.py --dataset car_t_gse151511 --lock                  # 1.16 GB
+
+# Verify an already-downloaded file against its lock
+./.venv/bin/python scripts/fetch_dataset.py --dataset <name> --verify-only
+```
+
+**The `merges:` section is a pipeline declaration, not a fetch target.** The Hao
+dataset is split into three physical manifest entries (RNA / ADT / panel) because
+each has its own URL + checksum; `merges: hao2021_pbmc_multimodal` tells the
+ingest pipeline how to combine them (join RNA+ADT on barcode). Fetch the three
+sources separately; the merge happens at ingest.
+
+**Note on `hao2021_adt_geo`:** its URL is `GSE164378_RAW.tar` (1.4 GB), which
+contains ALL modalities (RNA, ADT, HTO, 5', TCR/BCR). Fetching it downloads
+everything; the ingest extracts only the ADT triplet (GSM5008738). The extra
+~1.3 GB is harmless on disk and keeps one locked archive = the canonical GEO
+deposition. (Per-user decision: fetch the whole tar.)
+
+**Metadata CSV cross-check:** `GSE164378_sc.meta.data_3P.csv.gz` is intentionally
+NOT a manifest entry (cross-check only). Fetch it manually once during ingest to
+verify donor/celltype agreement with the CELLxGENE obs:
+```bash
+curl -o data/raw/GSE164378_sc.meta.data_3P.csv.gz \
+  "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE164nnn/GSE164378/suppl/GSE164378_sc.meta.data_3P.csv.gz"
+```
+
 ## Verifying integrity
 
 After downloading, verify each dataset against the manifest:
@@ -82,7 +126,7 @@ After downloading, verify each dataset against the manifest:
 from scseqfm.data import DatasetManifest
 m = DatasetManifest.load("data/manifests/datasets.lock.yaml")
 print(m.verify_all())
-# {'hao2021_pbmc_multimodal': True, 'cellxgene_rna_1': True, ...}
+# {'hao2021_rna_cellxgene': True, 'hao2021_adt_geo': True, ...}
 ```
 
 The Nextflow ingest stage also verifies checksums before processing.

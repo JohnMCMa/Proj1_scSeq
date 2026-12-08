@@ -22,6 +22,33 @@ datasets:
     sha256: 6a7f3864407cde2a1411b9c940408649625ebb745c2ea120eaced1be00a779d9
     source: GSE151511 (Nature Medicine 2020 CAR-T infusion products)
     url: https://ftp.ncbi.nlm.nih.gov/geo/series/GSE151nnn/GSE151511/suppl/GSE151511%5FRAW%2Etar
+  cellxgene_eryilmaz_vaccine_pbmc:
+    accession: 'CELLxGENE collection 5912a204-1095-4ea1-9ab1-362a638fe5a2 (dataset
+      ca7d95ac "All cells from human PBMC samples")'
+    assembly: GRCh38
+    citation: 'Eryilmaz et al. 2026, JCI Insight, doi:10.1172/jci.insight.199245'
+    license: 'TODO: confirm CELLxGENE terms'
+    modality:
+    - rna
+    reference_labels:
+    - cell_type
+    source: 'Eryilmaz et al. 2026 (JCI Insight) — Longitudinally profiled PBMC from
+      SARS-CoV-2-naive adults vaccinated with BNT162b2, mRNA-1273, or Ad26.COV2.S'
+    url: https://datasets.cellxgene.cziscience.com/d71de9ae-523a-452b-9578-d006da7fb487.h5ad
+    sha256: ''  # populate via: python scripts/fetch_dataset.py --dataset cellxgene_eryilmaz_vaccine_pbmc --lock
+    bytes: 0
+    ingest_format: cellxgene_h5ad
+    notes: >
+      Transfer-learning candidate (vaccine axis): 15 profiled donors (of 31
+      enrolled), US (European+Hispanic), 10x multiome / DOGMA-Seq (3'-like
+      chemistry), schema 7.1.0, whole cells (suspension_type correctly labeled
+      after empirical verification — see WRITUP.md), 354,958 cells x 35,476
+      genes, Ensembl-keyed, raw counts in raw.X, RNA-only (no ADT hosted).
+      Tests whether an embedding trained on Hao transfers to a VACCINE-RESPONSE
+      cohort. The Myeloid/Lymphocyte sub-datasets are filtered views of the same
+      donors, NOT independent studies. MT fraction 2.2% (mt-rRNA absent -> non-3'
+      chemistry); do not trust the API suspension_type for this collection.
+
   cellxgene_indonesia_pbmc:
     accession: CELLxGENE collection d1e0e64d-6d2a-4a3e-b7f4-43ed909a9d9c
     assembly: GRCh38
@@ -44,28 +71,6 @@ datasets:
       \ \u2014 Ancestral and environmental diversity shape the immune landscape in\
       \ Indonesia"
     url: https://datasets.cellxgene.cziscience.com/6a322de5-4cc6-43f5-b35d-6f0c246fb297.h5ad
-  cellxgene_rna_1:
-    accession: 'TODO: confirm dataset ID'
-    assembly: GRCh38
-    citation: CELLxGENE
-    license: TODO
-    modality:
-    - rna
-    reference_labels:
-    - cell_type
-    source: CELLxGENE Census
-    url: TODO
-  cellxgene_rna_2:
-    accession: TODO
-    assembly: GRCh38
-    citation: CELLxGENE
-    license: TODO
-    modality:
-    - rna
-    reference_labels:
-    - cell_type
-    source: CELLxGENE Census
-    url: TODO
   hao2021_rna_cellxgene:
     accession: 'CELLxGENE dataset ed5d841d-6346-47d4-ab2f-7119ad7e3a35 (collection
       b0cf0afa-ec40-4d65-b570-ed4ceacc6813)'
