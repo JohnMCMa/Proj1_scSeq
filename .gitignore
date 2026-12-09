@@ -35,6 +35,7 @@ results/
 data/raw/
 data/curated/
 *.h5ad
+!tests/golden/*.h5ad
 *.h5
 *.loom
 *.mtx
