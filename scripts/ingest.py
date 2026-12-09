@@ -81,7 +81,13 @@ def _read_mtx_triplet(barcodes: Path, features: Path, matrix: Path, prefix: str)
 
 
 def ingest_cellxgene_h5ad(entry, local: Path, name: str, outdir: Path) -> dict:
-    """Load a CELLxGENE h5ad, promote raw.X -> X, attach obs labels."""
+    """Load a CELLxGENE h5ad, promote raw.X -> X, keep ALL obs columns.
+
+    Keeps every obs column (the obs is small relative to X; filtering it risks
+    silently dropping key labels — e.g. the Hao file's ``celltype.l1/l2/l3``
+    use DOTs, not underscores). Object-dtype columns are coerced to str for
+    h5py write safety.
+    """
     import anndata as ad
 
     adata = ad.read_h5ad(local, backed="r")
@@ -93,11 +99,11 @@ def ingest_cellxgene_h5ad(entry, local: Path, name: str, outdir: Path) -> dict:
         del adata.raw
     else:
         adata = ad.read_h5ad(local)
-    # keep obs labels of interest (donor_id, cell_type, celltype_l1/l2 if present)
-    keep = [c for c in adata.obs.columns if c in
-            ("donor_id", "cell_type", "celltype_l1", "celltype_l2", "celltype_l3",
-             "Batch", "time", "assay_ontology_term_id", "tissue_ontology_term_id")]
-    obs = adata.obs[keep].copy() if keep else adata.obs.copy()
+    # keep ALL obs columns; coerce object dtype to str for h5py safety
+    obs = adata.obs.copy()
+    for col in obs.columns:
+        if obs[col].dtype == object:
+            obs[col] = obs[col].astype(str)
     obs["dataset"] = name
     out = outdir / f"{name}.h5ad"
     ad.AnnData(X=adata.X, obs=obs, var=adata.var).write_h5ad(out)

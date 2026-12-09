@@ -112,8 +112,12 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
   sample characteristics (not in the matrix files).
 - **CELLxGENE copy of Hao** (`4078abd1-063d-4b35-aa04-324dddf8244e.h5ad`):
   same cellular barcodes as GSE164378 (user-confirmed); RNA-only (no ADT);
-  schema 7.1.0 — genes Ensembl-keyed per schema; obs carries `donor_id`,
-  `celltype_l1`, `celltype_l2` (submitter extras, not schema-required).
+  schema 7.1.0 — genes Ensembl-keyed per schema; obs carries `donor_id` (P1–P8),
+  the paper's labels as **`celltype.l1` / `celltype.l2` / `celltype.l3`** (DOTS,
+  not underscores — l1: 8 classes, l2: 31, l3: 58), `cell_type` (CL terms),
+  `lane`, `time`, `Phase`, and QC counts (`nCount_ADT` etc.). The GEO metadata
+  CSV is therefore NOT needed for labels. Ingest keeps ALL obs columns (a
+  hardcoded keep-list with underscore names silently dropped these once).
 - **Eryilmaz 2026 vaccine PBMC collection** (CELLxGENE `5912a204-1095-4ea1-9ab1-362a638fe5a2`,
   JCI Insight doi:10.1172/jci.insight.199245): transfer-learning candidate.
   CELLxGENE API says `suspension_type: nucleus` — **this is a curation error;

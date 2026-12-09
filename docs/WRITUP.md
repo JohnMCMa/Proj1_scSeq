@@ -97,6 +97,17 @@ absent). Consider reporting the metadata error to CELLxGENE curation.
   component's mean should sit at the isotype level). A channel whose negative
   mode is far below the isotype level indicates a failed GMM fit (flagged).
 
+## Resolved: ingest keep-list silently dropped the paper's labels
+
+The first ingest of the Hao CELLxGENE h5ad filtered obs through a hardcoded
+keep-list using **underscore** names (`celltype_l1`), but the file's actual
+columns use **dots** (`celltype.l1/l2/l3`) — so the paper's l1/l2/l3 labels
+were silently dropped from the curated object. Lesson: ingest keeps ALL obs
+columns (obs is small relative to X; filtering risks silent label loss). The
+labels were never absent from the source — only from our filtered copy. The GEO
+metadata CSV is therefore NOT needed for labels (it remains available as a
+cross-check).
+
 ## Resolved: antibody panel naming mismatch (XLSX vs GEO features file)
 
 The GSE164378 antibody panel exists in two sources with **different name

@@ -142,8 +142,13 @@ datasets:
       \ matches GEO metadata CSV). Suspension_type: cell (correct).\n"
     reference_labels:
     - donor_id
-    - celltype_l1
-    - celltype_l2
+    - celltype.l1
+    - celltype.l2
+    - celltype.l3
+    - cell_type
+    - lane
+    - time
+    - Phase
     retrieved: '2026-12-08'
     sha256: e33c8904af0c77333cb1c206ebd285ca620d2c13cdca6d4e79dd1b3d41880904
     source: "Hao et al. 2021 multimodal PBMC reference (CITE-seq) \u2014 CELLxGENE\
