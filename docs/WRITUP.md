@@ -97,6 +97,34 @@ absent). Consider reporting the metadata error to CELLxGENE curation.
   component's mean should sit at the isotype level). A channel whose negative
   mode is far below the isotype level indicates a failed GMM fit (flagged).
 
+## Golden real-data subset (Hao et al.): selection policy + observed gating behaviour
+
+`scripts/make_golden_subset.py` selects ~2,000 cells from the curated Hao
+multimodal object, stratified by the **author's** `celltype.l1` × `donor_id`
+(NOT by our gating — that would be circular), rare classes oversampled to a
+floor of 200, seed 20200208. Outputs: committed CI fixture
+(`tests/golden/hao_subset_ci.h5ad`, 4.3 MB: 228 ADT channels + the 191
+antibody-target RNA genes), local-only full-gene subset
+(`data/curated/hao_subset_full.h5ad`, 41.5 MB), and a committed selection
+record (`tests/golden/hao_subset_selection.csv`).
+
+Observed on the subset (2026-12-09), our L1 gating vs the author's l1 labels:
+macro-F1 **0.457**; per-class recall B 0.92, CD4 T 0.88, Mono 0.71, CD8 T
+0.59, NK 0.60, **DC 0.01, other T 0.02, other 0.0**. The rare-class collapse
+is expected under the current scheme: DC/other-T gates require lineage-negative
+calls on markers where those cells are no-call or contradictory, and the
+author's "DC"/"other" classes are defined by exclusion rather than by a single
+positive marker. This is a known limitation of marker-positive gating for
+exclusion-defined classes, not a bug; it is the first empirical evidence for
+the headline question (RNA-only structure recovery is imperfect). The CI floor
+(`MACRO_F1_FLOOR = 0.40`) catches gross regressions only.
+
+Also observed: 2-component GMM no-call rates vary wildly by channel —
+CD45-2 (pan-leukocyte, dominant mode) 94% no-call, CD56-1 80%, vs CD19 0.3%.
+A 2-component GMM cannot split a channel whose negative mode is tiny; high
+no-call on dominant-mode channels is expected behaviour of the symmetric 90%
+rule, not a fitting failure.
+
 ## Resolved: ingest keep-list silently dropped the paper's labels
 
 The first ingest of the Hao CELLxGENE h5ad filtered obs through a hardcoded

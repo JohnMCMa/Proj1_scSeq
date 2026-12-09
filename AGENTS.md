@@ -145,8 +145,9 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
 ## Common commands
 
 ```bash
-pytest tests/ -q                                  # full suite (58 tests)
-./.venv/bin/python scripts/make_golden.py          # regenerate fixtures (intentional spec changes only)
+pytest tests/ -q                                  # full suite (104 tests)
+./.venv/bin/python scripts/make_golden.py          # regenerate synthetic fixtures (intentional spec changes only)
+./.venv/bin/python scripts/make_golden_subset.py   # regenerate the real-data golden subset (needs data/curated)
 ./.venv/bin/python scripts/lock_dataset.py --dataset <name> --path <file>   # lock a downloaded dataset
 nextflow run main.nf -resume                       # full pipeline
 ```
