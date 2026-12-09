@@ -108,16 +108,30 @@ antibody-target RNA genes), local-only full-gene subset
 (`data/curated/hao_subset_full.h5ad`, 41.5 MB), and a committed selection
 record (`tests/golden/hao_subset_selection.csv`).
 
-Observed on the subset (2026-12-09), our L1 gating vs the author's l1 labels:
-macro-F1 **0.457**; per-class recall B 0.92, CD4 T 0.88, Mono 0.71, CD8 T
-0.59, NK 0.60, **DC 0.01, other T 0.02, other 0.0**. The rare-class collapse
-is expected under the current scheme: DC/other-T gates require lineage-negative
-calls on markers where those cells are no-call or contradictory, and the
-author's "DC"/"other" classes are defined by exclusion rather than by a single
-positive marker. This is a known limitation of marker-positive gating for
-exclusion-defined classes, not a bug; it is the first empirical evidence for
-the headline question (RNA-only structure recovery is imperfect). The CI floor
-(`MACRO_F1_FLOOR = 0.40`) catches gross regressions only.
+Observed on the subset (2026-12-09), our L1 gating vs the author's l1 labels.
+The headline number depends on how abstention (no-call / contradiction →
+"unassigned") is scored — both are reported:
+
+| Scoring | Macro-F1 | Meaning |
+|---|---|---|
+| **All cells** (abstention = wrong) | **0.457** | conservative; treats every refused call as a miss |
+| **Called-only** (abstention excluded) | **0.633** | agreement when the gate commits |
+
+Per-class recall **when called**: B 1.0, CD4 T 1.0, NK 1.0, Mono 0.994,
+CD8 T 0.993 — near-perfect for marker-positive classes. **DC 0.077, other T
+0.091, other 0.0** — the exclusion-defined classes collapse. The abstention
+rate per author class explains why: DC 87%, other 85%, other T 78% abstain
+(their defining markers are no-call/contradictory for them), vs B 8.4%, CD4 T
+12.4%. So the 0.457 is **dominated by abstention on exclusion-defined classes,
+not by gating errors on classes the gate can call.** When the gate commits on a
+marker-positive class, recall is ~1.0.
+
+This is a known limitation of marker-positive gating for exclusion-defined
+classes (DC/other are defined by *absence* of lineage markers, so a no-call on
+a lineage marker makes them unassignable), not a bug. It is the first empirical
+evidence for the headline question (RNA-only structure recovery is imperfect).
+The CI floor (`MACRO_F1_FLOOR = 0.40`) is set against the conservative
+(all-cells) number and catches gross regressions only.
 
 Also observed: 2-component GMM no-call rates vary wildly by channel —
 CD45-2 (pan-leukocyte, dominant mode) 94% no-call, CD56-1 80%, vs CD19 0.3%.
