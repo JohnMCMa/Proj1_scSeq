@@ -28,7 +28,7 @@ from typing import Optional
 
 import numpy as np
 
-from .config import SEED
+from ..config import SEED
 
 __all__ = [
     "DependencyMissing",
@@ -83,39 +83,11 @@ class ModelAdapter:
 # --------------------------------------------------------------------------- #
 # scVI / totalVI
 # --------------------------------------------------------------------------- #
-class VIAdapter(ModelAdapter):
-    """scVI (RNA-only) or totalVI (RNA + ADT) latent space.
-
-    ``modality='rna'`` uses scVI; ``modality='multimodal'`` uses totalVI with
-    both RNA and protein (ADT) channels. The headline comparison in the spec is
-    RNA-only foundation-model embeddings vs totalVI using both modalities, so
-    this adapter must support both modes and expose the latent space for the
-    logistic-regression baseline.
-    """
-
-    def __init__(self, modality: str = "rna", **kw):
-        super().__init__(name=f"vi-{modality}", **kw)
-        if modality not in ("rna", "multimodal"):
-            raise ValueError("modality must be 'rna' or 'multimodal'")
-        self.modality = modality
-
-    def _check(self):
-        if not (_have("scvi") or _have("scvi_tools")):
-            raise DependencyMissing(
-                "scvi-tools is required for VIAdapter. "
-                "Install via environment.yml / Docker."
-            )
-
-    def fit(self, X, y=None):  # pragma: no cover - needs heavy deps
-        self._check()
-        raise NotImplementedError("wire scVI/totalVI training here")
-
-    def embed(self, X):  # pragma: no cover
-        self._check()
-        raise NotImplementedError("wire scVI/totalVI latent extraction here")
-
-    def predict_proba(self, X):  # pragma: no cover
-        raise NotImplementedError
+# The real implementation lives in scseqfm.models.vi (scvi-tools backend).
+# Re-exported here so `from scseqfm.models import VIAdapter` works; importing
+# the module does NOT require scvi-tools (the DependencyMissing check fires on
+# fit/embed, not import).
+from .vi import VIAdapter  # noqa: E402,F401
 
 
 # --------------------------------------------------------------------------- #

@@ -63,6 +63,25 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
 - Derived artifacts must be reproducible from locked inputs + committed code
   only. No step may depend on untracked manual edits.
 
+### 3b. Two-environment strategy (test vs ML)
+
+- **`.venv` (Python 3.9)** — the test/CI environment. NumPy/scikit-learn/
+  pytest/anndata/scanpy only. No torch/scvi-tools. This is what GitHub Actions
+  runs (3.9 + 3.11 matrix) and what `pytest tests/` uses by default. Keeps CI
+  fast and validates the deterministic core.
+- **`.venv-ml` (Python 3.12)** — the ML environment: scvi-tools 1.5.3,
+  torch 2.15.0. scvi-tools ≥1.5 requires Python ≥3.12, so it CANNOT live in the
+  3.9 test venv. Model-adapter tests (`tests/test_models_vi.py`) use
+  `pytest.importorskip("scvi")` so they SKIP in `.venv` and RUN in `.venv-ml`.
+- **Rule:** deterministic core modules stay importable + testable in `.venv`
+  (3.9); anything requiring torch/scvi-tools is gated and tested in `.venv-ml`.
+  Never add a hard torch/scvi import to a module imported by the 3.9 test path.
+- **scvi-tools 1.5.3 API gotcha (verified):** `setup_anndata` must be called
+  BEFORE model construction (`SCVI(adata)` raises if the AnnData has no
+  manager). And `train(..., shuffle_set_split=False)` is REQUIRED for
+  determinism — the default random train/val split makes refits differ even with
+  fixed seeds. Both are baked into `VIAdapter.fit`.
+
 ### 4. Determinism and dependency layering
 
 - `core.py`, `harmonize.py`, `splits.py`, `metrics.py`, `gating.py` are pure
