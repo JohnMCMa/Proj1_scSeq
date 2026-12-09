@@ -54,21 +54,27 @@ datasets:
   cellxgene_indonesia_pbmc:
     accession: CELLxGENE collection d1e0e64d-6d2a-4a3e-b7f4-43ed909a9d9c
     assembly: GRCh38
+    bytes: 3855510491
     citation: Fachrul et al., bioRxiv 2026 (preprint)
     ingest_format: cellxgene_h5ad
     license: 'TODO: confirm CELLxGENE terms'
+    local_filename: 6a322de5-4cc6-43f5-b35d-6f0c246fb297.h5ad
     modality:
     - rna
     notes: "Transfer-learning candidate: 199 Indonesians (Bali + New Guinea), 10x\
       \ 5' v2, schema 7.1.0, whole cells (suspension_type: cell \u2014 correctly labeled),\
       \ Ensembl-keyed genes (36,030), raw counts in raw.X. All-cells dataset ca7d95ac:\
-      \ 462,034 cells. Donor prefixes PDW/DPS/SER/YOB suggest site/ batch grouping\
-      \ \u2014 verify donor_id is per-individual at ingest. The Myeloid (b3875c91)\
-      \ and Lymphocyte (55ec1734) datasets are filtered views of the same donors,\
-      \ NOT independent studies. Chemistry is 5' (vs Hao's 3') \u2014 a real but manageable\
-      \ confound for gene-level transfer.\n"
+      \ 462,034 cells. VERIFIED at ingest: donor_id is per-individual (199 unique\
+      \ = 199 people; prefixes DPS/PDW/SER/YOB are site/region groups, not donor\
+      \ pooling; 283-5,277 cells/donor, median 2,339). 13 cell types (CD4/CD8 T,\
+      \ NK, monocytes, B, DC...). The Myeloid (b3875c91) and Lymphocyte (55ec1734)\
+      \ datasets are filtered views of the same donors, NOT independent studies.\
+      \ Chemistry is 5' (vs Hao's 3') \u2014 a real but manageable confound for gene-level\
+      \ transfer.\n"
+    retrieved: '2026-12-08'
     reference_labels:
     - cell_type
+    sha256: 31d39c1476582eb0cc918a574732b09ce17ee0feac6e3ed9661a99d83cc890bd
     source: "Fachrul et al. 2026 (bioRxiv preprint, doi:10.64898/2026.02.15.704933)\
       \ \u2014 Ancestral and environmental diversity shape the immune landscape in\
       \ Indonesia"
