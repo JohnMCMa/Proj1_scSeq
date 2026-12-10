@@ -1,0 +1,50 @@
+# Label curation map — Eryilmaz et al. 2026 vaccine PBMC
+# manifest key: cellxgene_eryilmaz_vaccine_pbmc (dataset d71de9ae-…, 354,958 cells)
+#
+# Source column: celltypes (16-class author-merged annotation; verified 1:1
+# partition of the 22-class ontology `cell_type` column by crosstab on
+# 2026-12-10 — use this column: it is the authors' own merge and matches the
+# granularity of the project L1 vocabulary).
+# Target: project L1 vocabulary (Hao et al. `celltype.l1`):
+#   Mono, CD4 T, CD8 T, DC, NK, B, other T, other
+#
+# Curation: manual, one entry per source class; covers 100% of source classes.
+# Approved by the user 2026-12-10 (see docs/FINETUNE_PLAN.md §9 for the review
+# record, incl. the flagged decisions).
+#
+# Usage: cross-corpus transfer eval (FINETUNE_PLAN rows R11/R12) and the
+# Eryilmaz golden fixture (make_golden_subset extension). NOT used for
+# pretraining (scVI is unsupervised; labels enter only at evaluation).
+
+source_column: celltypes
+source_dataset: cellxgene_eryilmaz_vaccine_pbmc
+maps_to: project_l1
+approved: "2026-12-10"
+
+entries:
+  "T CD4 Naive": CD4 T
+  # = CD45RO+ memory (48,452) + other memory (14,862)
+  "T CD4 Memory": CD4 T
+  # Tregs are CD4+ T cells
+  "T CD4 Treg": CD4 T
+  # = the CD8 thymocytes
+  "T CD8 Naive": CD8 T
+  "T CD8 Memory": CD8 T
+  # = CD56-dim (27,264) + CD56-bright (2,762) + generic NK (398)
+  "NK": NK
+  "Monocyte CD14": Mono
+  "Monocyte CD16": Mono
+  "B Naive": B
+  "B Memory": B
+  # plasma cells; no plasma class in the project L1 vocabulary (flag 1, approved)
+  "PC": B
+  # = cDC1 (2,252) + pDC (687) + CD141+ cDC (92) + Axl+ DC (73)
+  "DC": DC
+  # gamma-delta T; the project L1 has no gamma-delta class
+  "T GD": other T
+  # MAIT; the project L1 has no MAIT class
+  "T Mait": other T
+  # mature CD4-CD8- alpha-beta T (443 cells); still alpha-beta T lineage (flag 3, approved)
+  "T DN": other T
+  # hematopoietic stem cells (386 cells); not a mature immune lineage (flag 4, approved)
+  "HSC": other

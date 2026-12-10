@@ -78,13 +78,14 @@ each dataset; leave-one-study-out between datasets (no batch leakage).
 recall, ECE, Brier, 5 seeds × donor split) so transfer performance is
 directly comparable to the +9.7-point protein-gain result.
 
-**Implementation plan: `docs/FINETUNE_PLAN.md`** (v1, 2026-12-10) — corpora and
-gene-space design (191-gene task space / Hao-full / corpus-full), the freeze ladder
-(frozen probe → partial → full fine-tune), scvi-tools 1.5.3 `load_query_data`
-semantics (verified against installed source), the determinism protocol, the MPS
-compute budget (~3 h total), the full row matrix (R0–R12), the `VIAdapter`
-`pretrain`/`finetune` extension spec, and pre-registered success criteria. Not yet
-executed: no fine-tuning results exist yet.
+**Implementation plan: `docs/FINETUNE_PLAN.md`** (v1, 2026-12-10; calibration
+done) — corpora and gene-space design (191-gene task space / Hao-full /
+corpus-full), the freeze ladder (frozen probe → partial → full fine-tune),
+scvi-tools 1.5.3 `load_query_data` semantics (verified against installed source),
+the determinism protocol, the MPS compute budget (~5.3 h total, calibrated on
+2026-12-10), the full row matrix (R0–R12), the `VIAdapter` `pretrain`/`finetune`
+extension spec, and pre-registered success criteria. Not yet executed: no
+fine-tuning results exist yet.
 
 ### CAR-T stretch
 
@@ -99,6 +100,19 @@ executed: no fine-tuning results exist yet.
 > - Rare-cell-type recall is sensitive to split seed; report mean ± std over 5 seeds.
 > - **Gated labels are model-derived, not ground truth.** Mixture-model gates misclassify cells in the component overlap region (posterior ≈ 0.5); a whole rare population can be mislabeled if its mixture component is small. Mitigation: report metrics against both the paper's l1/l2 labels and the derived gated labels; run the threshold-sensitivity check (`tests/test_gating.py::test_threshold_sensitivity`).
 > - **GSE151511 sample→donor mapping is not in the matrix files.** The tarball gives one directory per sample (GSM…_acNN); donor grouping and response labels must be joined from GEO sample characteristics. Until that mapping exists, donor-level splitting on the CAR-T data is sample-level only.
+
+## Resolved: TOTALVI `train(train_size=1.0)` silently requires a validation loader
+
+P0 calibration (`scripts/calibrate_mps.py`, 2026-12-10) found that
+`TOTALVI.train(..., train_size=1.0, validation_size=0.0)` raises
+`"An invalid dataloader was returned from DataSplitter.val_dataloader(). Found
+None."` — because `reduce_lr_on_plateau` defaults to **True** for TOTALVI and its
+scheduler hooks the validation step. scVI has no such parameters, so the same
+recipe trains fine. Fix (baked into the fine-tune plan §4.1 recipe): every
+`train()` call sets `reduce_lr_on_plateau=False` (and `early_stopping=False`),
+after which `train_size=1.0` works for both model classes. The default-totalVI
+scheduler pair would also have broken 5-seed comparability — caught before the
+overnight run.
 
 ## Seed policy
 

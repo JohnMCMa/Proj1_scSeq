@@ -1,0 +1,42 @@
+# Label curation map — Fachrul et al. Indonesia PBMC
+# manifest key: cellxgene_indonesia_pbmc (dataset 6a322de5-…, 462,034 cells)
+#
+# Source column: author_cell_type (13 classes; verified 1:1 with the ontology
+# `cell_type` column by crosstab on 2026-12-10 — use this column, it is the
+# authors' own annotation).
+# Target: project L1 vocabulary (Hao et al. `celltype.l1`):
+#   Mono, CD4 T, CD8 T, DC, NK, B, other T, other
+#
+# Curation: manual, one entry per source class; covers 100% of source classes.
+# Approved by the user 2026-12-10 (see docs/FINETUNE_PLAN.md §9 for the review
+# record, incl. the flagged decisions).
+#
+# Usage: cross-corpus transfer eval (FINETUNE_PLAN rows R11/R12) and the
+# Indonesia golden fixture (make_golden_subset extension). NOT used for
+# pretraining (scVI is unsupervised; labels enter only at evaluation).
+
+source_column: author_cell_type
+source_dataset: cellxgene_indonesia_pbmc
+maps_to: project_l1
+approved: "2026-12-10"
+
+entries:
+  "CD4+ T": CD4 T
+  "CD8+ T": CD8 T
+  "Naïve CD8+ T": CD8 T
+  "NK": NK
+  "CD14+ Monocyte": Mono
+  "CD16+ Monocyte": Mono
+  "Memory B": B
+  "Naïve B": B
+  # no plasma class in the project L1 vocabulary; plasma cells are terminally
+  # differentiated B lineage (flag 1, approved)
+  "Plasma": B
+  "DC": DC
+  "pDC": DC
+  # Hao's `other` class includes platelets, so the mapping is consistent
+  "Platelet": other
+  # authors' label for the ontology "lymphocyte" class (1,957 cells): a MIXED
+  # T + NK population — mapped to `other` (flag 2, approved) to keep the
+  # `other T` bucket lineage-pure
+  "Proliferating T/NK": other

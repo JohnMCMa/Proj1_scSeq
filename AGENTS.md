@@ -80,7 +80,12 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
   BEFORE model construction (`SCVI(adata)` raises if the AnnData has no
   manager). And `train(..., shuffle_set_split=False)` is REQUIRED for
   determinism — the default random train/val split makes refits differ even with
-  fixed seeds. Both are baked into `VIAdapter.fit`.
+  fixed seeds. Both are baked into `VIAdapter.fit`. Same discipline extends to
+  `TOTALVI.train`: `early_stopping` and `reduce_lr_on_plateau` default to True
+  and must be disabled for the fine-tune recipe — with `reduce_lr_on_plateau`
+  on, `train(train_size=1.0, validation_size=0.0)` CRASHES (the plateau
+  scheduler requires a validation loader) while the identical scVI call works
+  (verified in `scripts/calibrate_mps.py`, 2026-12-10; see docs/WRITUP.md).
 
 ### 4. Determinism and dependency layering
 

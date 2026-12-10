@@ -117,7 +117,14 @@ uses 10 for both models; totalVI's own default of 20 is *not* used), same
 | lr | 1e-3 (default) | 4e-3 (default) |
 | batch_size | 128 (default) | 256 (default) |
 | max_epochs | 100 | 100 |
-| train_size / validation_size | 1.0 / 0.0 (schedulers off → val unused; verify in P0 smoke test) | same |
+| train_size / validation_size | 1.0 / 0.0 (schedulers off → val unused) | same |
+
+**P0-verified (2026-12-10, `results/calibration_mps.json`):** `train_size=1.0`
+works for scVI as-is; for **TOTALVI it works only when
+`reduce_lr_on_plateau=False`** — with the default `True` the train path requires
+a validation loader and crashes (`DataSplitter.val_dataloader() … Found None`).
+The recipe above already mandates both scheduler-off flags, so `1.0 / 0.0` is
+valid for both models; no `0.9` fallback is needed.
 | `shuffle_set_split` | **False** | **False** |
 | `early_stopping` / `reduce_lr_on_plateau` | False / n/a | **False / False** (TOTALVI defaults are True — must be disabled) |
 | KL warmup | defaults | defaults (documented in sidecar) |
@@ -226,24 +233,38 @@ Stretch (only if budget allows): **R13** = R2 with pretrain `batch_key`
 
 ## 7. MPS compute budget
 
-Per-epoch wall time, linearly extrapolated from the committed 5-seed run (400 epochs
-on 1,565 cells: scVI 24.9 s → 0.062 s/ep; totalVI 85.2 s → 0.21 s/ep; MPS):
+### 7.1 Measured calibration (2026-12-10, `scripts/calibrate_mps.py`)
 
-| job | cells | s/ep (extrap.) | 100 ep | count |
-|---|---|---|---|---|
-| scVI pretrain, Eryilmaz (G1 or G3) | 354,958 | ~14 | **~24 min** | 2 refs |
-| scVI pretrain, Indonesia (G1 or G3) | 462,034 | ~18 | **~31 min** | 2 refs |
-| totalVI pretrain, all Hao | 161,764 | ~48 | **~1.3 h** | 1 ref |
-| totalVI pretrain, 6-donor Hao | ~121,000 | ~36 | **~1.0 h** | 1 ref |
-| fine-tunes (R1–R10) | 1,565 | 0.06–0.21 | ~1–2 s each | 11 × 5 seeds |
-| cross-corpus fine-tunes (R11–R12) | ~1,600 (fixture train) | ~0.2 | ~1 min | 2 × 5 |
+5,000-cell seeded slices, 5 timed epochs each, MPS (torch 2.15.0 / scvi-tools
+1.5.3), steady s/epoch = median excluding the warmup epoch; extrapolated linearly
+in cell count to the full corpus (100-epoch pretrain cap):
 
-**Total ≈ 2.5–3 h of GPU work** (references dominate) plus eval overhead — one
-overnight run, resumable per row (§8). **Phase-0 calibration is mandatory:** measure
-s/ep on a 5,000-cell slice of each corpus (both models) before the full run; if the
-extrapolation is off by > 2×, re-cap epochs proportionally (quality floor: 50 epochs).
-Memory: sparse-X RAM estimates ~1.5 GB (Eryilmaz) + ~4 GB (Indonesia) — measure, and
-if the machine cannot hold both, run the two corpora sequentially (never concurrently).
+| job | genes | steady s/ep @5k | s/ep @full | **100 ep @full** | RSS |
+|---|---|---|---|---|---|
+| scVI pretrain, Eryilmaz G3 | 35,476 | 0.75 | ~53 | **1.47 h** | 1.0 GB |
+| scVI pretrain, Eryilmaz G1 | 191 | 0.19 | ~14 | **0.38 h** | 1.2 GB |
+| scVI pretrain, Indonesia G3 | 36,030 | 0.76 | ~70 | **1.95 h** | 1.5 GB |
+| scVI pretrain, Indonesia G1 | 191 | 0.20 | ~19 | **0.52 h** | 1.8 GB |
+| totalVI pretrain, all Hao | 191+228 | 0.42 | ~13.5 | **0.37 h** | 2.5 GB |
+| totalVI pretrain, 6-donor Hao | 191+228 | 0.42 | ~10 | **~0.28 h** | 2.5 GB |
+
+**References sum ≈ 5.0 h; + fine-tunes/eval ≈ 0.3 h → total ≈ 5.3 h** (user
+approved a 3–5 h window, 2026-12-10). The scVI per-epoch cost scales with the
+gene space, not just cell count — the G3 references cost 3.8× more per cell than
+the 191-gene headline run, which the headline-based estimate in plan v1 missed
+(this calibration is why it exists). **Lever if margin is wanted:** cap the two
+G3 references (R6/R7 zero-shot rows only) at 50 epochs → saves ~1.7 h, total ≈
+3.8 h. The 100-epoch cap is the default.
+
+The v1 estimates (24 min / 31 min for the G3 scVI pretrains) are void; the
+measured table above is the budget of record. `results/calibration_mps.json`
+(gitignored) holds the raw numbers; re-run the script if the machine changes.
+
+### 7.2 Fine-tune / eval cost (1,565–2,000 cells)
+
+Per the headline runtimes (400 ep @1,565 cells: scVI 24.9 s, totalVI 85.2 s),
+100-epoch fine-tunes cost ~6 s (scVI) / ~21 s (totalVI) each; 11 fine-tune rows
+× 5 seeds + cross-corpus rows + latent extraction + LogReg ≈ 15 min total.
 
 ## 8. Implementation spec
 
@@ -294,24 +315,35 @@ use `pytest.importorskip("scvi")` and run in `.venv-ml`).
 - The full 5-seed transfer matrix is **never** in CI (hours, MPS-dependent) — it is a
   local script, recorded in `docs/`.
 
-## 9. Label curation (cross-corpus rows)
+## 9. Label curation (cross-corpus rows) — APPROVED 2026-12-10
 
 Per the WRITUP protocol, labels transfer by **manual curation, not string matching**.
-Maps are committed at `data/manifests/label_maps/{eryilmaz,indonesia}.yaml` (small,
-provenance next to the lock file), each entry `source_label -> project_l1` with a
-comment. Draft (from the locked files' `cell_type` value counts; **user review
-required before phase 4**):
+The approved maps are committed at
+`data/manifests/label_maps/{cellxgene_indonesia_pbmc,cellxgene_eryilmaz_vaccine_pbmc}.yaml`
+(provenance next to the lock file); each covers 100% of source classes, one entry per
+source class, with comments. Project L1 vocabulary (Hao `celltype.l1`):
+Mono, CD4 T, CD8 T, DC, NK, B, other T, other.
 
-- **Indonesia (13 classes):** CD4+ T / naive CD4 T → `CD4 T`; CD8+ T / naive CD8 T →
-  `CD8 T`; NK → `NK`; CD14+ / CD14+CD16+ monocytes → `Mono`; naive B / memory B /
-  plasma cell → `B`; DC + plasmacytoid DC → `DC`; platelet → `other`; generic
-  `lymphocyte` (1,957 cells) → `other T` (flagged for review).
-- **Eryilmaz (22 classes):** naive / CD45RO+ memory / other memory CD4 T + Treg →
-  `CD4 T`; CD8 memory + CD8 thymocyte → `CD8 T`; CD56-bright / CD56-dim NK → `NK`;
-  classical / non-classical monocyte → `Mono`; naive B / memory B / plasma → `B`;
-  cDC1 + pDC → `DC`; γδ T / MAIT / remaining T classes → `other T`; the remaining
-  (6 of 22) are filled in at curation time from the full value-count table.
+- **Indonesia** maps `author_cell_type` (13 classes — verified 1:1 with the ontology
+  `cell_type` by crosstab; the authors' own annotation): CD4+ T → `CD4 T`;
+  CD8+ T / Naïve CD8+ T → `CD8 T`; NK → `NK`; CD14+ / CD16+ monocytes → `Mono`;
+  Memory B / Naïve B / Plasma → `B` (plasma: no project L1 class — approved);
+  DC / pDC → `DC`; Platelet → `other` (Hao's `other` includes platelets);
+  **Proliferating T/NK** (1,957 cells; the ontology "lymphocyte" class) → `other`
+  (mixed T+ NK population — approved, keeps the `other T` bucket pure).
+- **Eryilmaz** maps the authors' 16-class merged **`celltypes`** column (verified 1:1
+  partition of the 22-class ontology `cell_type` by crosstab; cleaner than mapping
+  the ontology directly): T CD4 Naive / Memory / Treg → `CD4 T`; T CD8 Naive
+  (= thymocytes) / Memory → `CD8 T`; NK → `NK`; Monocyte CD14 / CD16 → `Mono`;
+  B Naive / Memory / PC → `B` (plasma — approved); DC (= cDC1 + pDC + CD141⁺ +
+  Axl⁺) → `DC`; T GD / T Mait / T DN → `other T` (T DN = mature CD4⁻CD8⁻ αβ T —
+  approved); HSC (386 cells) → `other` (approved).
 - **Hao** keeps the author's `celltype.l1` — no map.
+
+Caveat recorded for the write-up: the `other` class has a different composition per
+corpus (Indonesia: platelet + Proliferating T/NK; Eryilmaz: HSC; Hao: platelets +
+unassigned) — per-class breakdowns are reported alongside each macro-F1 so the
+catch-all cannot hide a transfer effect.
 
 ## 10. Risks and open questions
 
@@ -341,10 +373,13 @@ required before phase 4**):
 
 ## 11. Execution phases + pre-registered success criteria
 
-- **P0 (≈ 0.5 d):** §9 label maps (user review); 5k-cell MPS calibration (s/ep + RSS
-  per corpus/model); `train_size=1.0` smoke test (val-free training); confirm which
-  layer holds **raw counts** in the curated corpus objects (`X` vs `.raw`) — pretraining
-  always trains on raw counts (ZINB/NB input).
+- **P0 (≈ 0.5 d) — DONE 2026-12-10:** label maps written + user-approved (§9);
+  MPS 5k-cell calibration run (`scripts/calibrate_mps.py` → §7.1 measured table;
+  the v1 headline-based estimates were off 3.5× for G3 and are void);
+  `train_size=1.0` smoke test (works for scVI; TOTALVI gated on
+  `reduce_lr_on_plateau=False` — §4.1); count-layer check: **curated corpus
+  objects carry raw counts in `X`** (`.raw`/`layers` empty; verified integer
+  counts, `curated.X == raw.raw.X` by h5py cross-check on Eryilmaz).
 - **P1 (≈ 1–2 d):** §8 code + tests; `.venv` suite green (104 + new); `.venv-ml` smoke
   (tiny synthetic transfer, CPU); commit.
 - **P2 (overnight):** scVI references (4: Eryilmaz G1/G3, Indonesia G1/G3) → rows
