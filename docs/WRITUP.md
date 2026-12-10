@@ -17,14 +17,31 @@ How much protein-defined immune structure do RNA-only foundation-model embedding
 
 > **TODO: populate after running the pipeline.**
 
-| Model | Modality | Macro-F1 | Rare-type recall | ECE | Brier | Runtime (Mac) |
-|-------|----------|----------|------------------|-----|-------|---------------|
-| Geneformer zero-shot | RNA | TODO | TODO | TODO | TODO | TODO |
-| Geneformer fine-tune | RNA | TODO | TODO | TODO | TODO | TODO |
-| scGPT zero-shot | RNA | TODO | TODO | TODO | TODO | TODO |
-| scVI latent + LogReg | RNA | TODO | TODO | TODO | TODO | TODO |
-| totalVI latent + LogReg | RNA+ADT | TODO | TODO | TODO | TODO | TODO |
-| CellTypist | RNA (markers) | TODO | TODO | TODO | TODO | TODO |
+### First real results (2026-12-09): golden subset, donor-held-out — FINAL 5-seed mean ± std
+
+Real-data golden subset (`tests/golden/hao_subset_ci.h5ad`, 2,001 cells, 8
+donors), 5-seed mean ± std from `scripts/run_evaluation.py --seeds 5` (seeds
+20200208–20200212; `donor_split(test_fraction=0.2)` → 6 train / 2 test donors
+per seed, 1,565 train / 436 test cells; scVI/totalVI trained in `.venv-ml`,
+torch 2.15.0 / scvi-tools 1.5.3, MPS with fallback).
+
+| Model | Modality | Macro-F1 | Rare-type recall | ECE | Brier | Runtime |
+|-------|----------|----------|------------------|-----|-------|---------|
+| scVI latent + LogReg | RNA | **0.827 ± 0.023** | 0.769 ± 0.057 | 0.033 ± 0.006 | 0.130 ± 0.018 | 25s |
+| totalVI latent + LogReg | RNA+ADT | **0.924 ± 0.027** | 0.887 ± 0.047 | 0.035 ± 0.005 | 0.054 ± 0.015 | 85s |
+| GMM gating (L1) | ADT | 0.457 ± 0.000 | 0.000 ± 0.000 | — | — | <1s |
+
+**Headline finding (final):** RNA-only scVI embeddings recover 82.7% macro-F1
+of the protein-defined structure; totalVI (both modalities) recovers 92.4% —
+a +9.7-point gain from adding protein, with rare-type recall +11.8 points
+(0.769 → 0.887). Both far exceed marker-positive GMM gating (0.457), which
+collapses on exclusion-defined classes (DC/other). The seed spread is modest
+(σ ≤ 0.06 on F1), so the totalVI > scVI gap is stable across model-init seeds.
+Calibration tracks accuracy: ECE stays small for both models (0.033–0.035),
+and totalVI's Brier is ~2.4× lower — the ADT channel sharpens posterior mass.
+The gating row scores "unassigned" as misses (rare_type_recall 0.0) per the
+abstention-as-error convention; gating is not donor-split-limited in the
+harness, hence its larger n_test (2,001 vs 436).
 
 ### Cross-study transfer
 
