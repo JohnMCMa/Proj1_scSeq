@@ -78,6 +78,14 @@ each dataset; leave-one-study-out between datasets (no batch leakage).
 recall, ECE, Brier, 5 seeds × donor split) so transfer performance is
 directly comparable to the +9.7-point protein-gain result.
 
+**Implementation plan: `docs/FINETUNE_PLAN.md`** (v1, 2026-12-10) — corpora and
+gene-space design (191-gene task space / Hao-full / corpus-full), the freeze ladder
+(frozen probe → partial → full fine-tune), scvi-tools 1.5.3 `load_query_data`
+semantics (verified against installed source), the determinism protocol, the MPS
+compute budget (~3 h total), the full row matrix (R0–R12), the `VIAdapter`
+`pretrain`/`finetune` extension spec, and pre-registered success criteria. Not yet
+executed: no fine-tuning results exist yet.
+
 ### CAR-T stretch
 
 > **TODO:** relate embedding-derived cell states (e.g., cytotoxic vs exhausted clusters) to clinical response labels.
