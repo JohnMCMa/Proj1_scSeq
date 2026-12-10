@@ -15,7 +15,7 @@ How much protein-defined immune structure do RNA-only foundation-model embedding
 
 ## Results
 
-> **TODO: populate after running the pipeline.**
+Headline numbers below; the full evaluation protocol (seeds, splits, runtimes) is documented in each results section.
 
 ### First real results (2026-12-09): golden subset, donor-held-out — FINAL 5-seed mean ± std
 
@@ -43,9 +43,40 @@ The gating row scores "unassigned" as misses (rare_type_recall 0.0) per the
 abstention-as-error convention; gating is not donor-split-limited in the
 harness, hence its larger n_test (2,001 vs 436).
 
-### Cross-study transfer
+### Cross-study transfer — locked datasets
 
-> **TODO:** train on CELLxGENE study A, test on Hao 2021; report macro-F1 drop.
+Two RNA-only collections locked (SHA-256 verified against `data/raw/`):
+
+- **Eryilmaz et al. 2026 vaccine PBMC** — CELLxGENE
+  `5912a204-1095-4ea1-9ab1-362a638fe5a2` (JCI Insight
+  doi:10.1172/jci.insight.199245). 354,958 cells × 35,476 genes,
+  Ensembl-keyed, RNA-only (no ADT channels hosted, despite the paper's
+  DOGMA-Seq surface protein + Cell Hashing). 15 profiled donors of 31
+  enrolled. **The API's `suspension_type: nucleus` is a curation error** —
+  the data is whole-cell PBMCs; verified empirically via
+  `scripts/verify_suspension.py` (MT fraction 2.2%, mt-rRNA absent →
+  non-3' chemistry) and confirmed by the paper's whole-cell isolation.
+- **Fachrul et al. Indonesia cohort** — CELLxGENE
+  `cellxgene_indonesia_pbmc` (file `6a322de5-…`, 3.86 GB). 199
+  unrelated Indonesians (Bali + New Guinea), 10x 5' v2, GRCh38, schema
+  7.1.0, whole cells, Ensembl-keyed (36,030 genes), raw counts in `raw.X`.
+  `donor_id` is per-individual (283–5,277 cells/donor, median 2,339);
+  the DPS/PDW/SER/YOB prefixes are site/region groups, not donor pooling.
+  13 cell types. The separate Myeloid (`b3875c91`) and Lymphocyte
+  (`55ec1734`) datasets are filtered views of the same donors, NOT
+  independent studies — do not treat them as extra cohorts.
+
+**Transfer protocol.** (1) Gene-space harmonization: both are Ensembl-keyed,
+so the shared-gene intersection is computed directly against the Hao
+baseline with no symbol conversion. The 5'-vs-3' chemistry gap (Indonesia
+5' v2 vs Hao 3') is a real but manageable confound — gene-space overlap and
+marker-dropout audit gate inclusion. (2) Label transfer: CELLxGENE
+`celltype.l1`-style dotted labels mapped to the project's l1/l2 vocabulary
+by manual curation, not string matching. (3) Splits: donor-grouped within
+each dataset; leave-one-study-out between datasets (no batch leakage).
+(4) Evaluation: identical metrics as the headline (macro-F1, rare-type
+recall, ECE, Brier, 5 seeds × donor split) so transfer performance is
+directly comparable to the +9.7-point protein-gain result.
 
 ### CAR-T stretch
 

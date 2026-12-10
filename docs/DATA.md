@@ -2,7 +2,16 @@
 
 ## Overview
 
-Large raw files are **not committed to Git**. Instead, `data/manifests/datasets.lock.yaml` records each dataset's source, accession, URL, SHA-256 checksum, and labels. This manifest is the reproducibility source of truth: the pipeline verifies checksums before processing, so "the same inputs" is an auditable claim.
+Large raw files are **not committed to Git**. Instead, `data/manifests/datasets.lock.yaml` records each dataset's source, accession, URL, SHA-256 checksum, license, and labels. This manifest is the reproducibility source of truth: the pipeline verifies checksums before processing, so "the same inputs" is an auditable claim.
+
+## Licensing summary
+
+All six locked entries now have confirmed license terms (written into the lock; see `data/manifests/datasets.lock.yaml` for the authoritative record):
+
+- **GSE151511 (CAR-T, our MTX ingest path):** open access via GEO, no access-restriction fields. Raw FASTQ additionally sits under EGA `EGAR00002301477` (controlled) — we do not use that path.
+- **Eryilmaz 2026 vaccine PBMC:** paper is CC BY 4.0 (PMC12956017). Raw DOGMA-Seq/RNA-Seq reads are dbGaP `phs004038` (controlled access); the processed h5ad is openly deposited via CELLxGENE — we ingest the open h5ad.
+- **Fachrul et al. Indonesia PBMC:** bioRxiv 2026 preprint, license cc_by_nc (doi:10.64898/2026.02.15.704933). The CELLxGENE curation API exposes no per-dataset license field (verified — dataset-level license lookups are a dead end; the collection endpoint carries no license field either), so terms were resolved from the preprint. Terms may change at peer review; re-check before redistribution.
+- **Hao 2021 manifest entries:** `hao2021_adt_geo` and `hao2021_antibody_info_geo` are citation-only (Satija lab); processed counts are open. `hao2021_rna_cellxgene` is citation-only for the processed counts; the underlying raw data carries dbGaP `phs002315` use restrictions (not our ingest path — we ingest the open CELLxGENE processed counts).
 
 ## Datasets required
 

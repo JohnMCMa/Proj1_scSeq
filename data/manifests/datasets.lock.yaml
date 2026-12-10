@@ -5,7 +5,8 @@ datasets:
     bytes: 1160294400
     citation: Nature Medicine 2020
     ingest_format: 10x_mtx_tar
-    license: 'TODO: confirm GEO access terms'
+    license: open access via GEO (no GEO access restriction); raw FASTQ under EGA
+      EGAR00002301477 (controlled access, not our ingest path)
     local_filename: GSE151511_RAW.tar
     modality:
     - rna
@@ -31,7 +32,8 @@ datasets:
     bytes: 1336029470
     citation: Eryilmaz et al. 2026, JCI Insight, doi:10.1172/jci.insight.199245
     ingest_format: cellxgene_h5ad
-    license: 'TODO: confirm CELLxGENE terms'
+    license: paper CC BY 4.0 (PMC12956017); raw reads under dbGaP phs004038 (controlled
+      access); processed h5ad openly deposited via CELLxGENE
     local_filename: d71de9ae-523a-452b-9578-d006da7fb487.h5ad
     modality:
     - rna
@@ -57,7 +59,9 @@ datasets:
     bytes: 3855510491
     citation: Fachrul et al., bioRxiv 2026 (preprint)
     ingest_format: cellxgene_h5ad
-    license: 'TODO: confirm CELLxGENE terms'
+    license: preprint cc_by_nc (bioRxiv doi 10.64898/2026.02.15.704933); CELLxGENE
+      API exposes no license field; openly deposited h5ad, terms may change at peer
+      review
     local_filename: 6a322de5-4cc6-43f5-b35d-6f0c246fb297.h5ad
     modality:
     - rna
