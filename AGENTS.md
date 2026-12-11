@@ -11,42 +11,36 @@ embeddings recover, compared with totalVI using both modalities. Headline
 reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
 (results/limits/figure first) and `docs/WRITUP.md` (one-page write-up).
 
-## Current state — session checkpoint (2026-12-10)
+## Current state — session checkpoint (2026-12-11)
 
 Rewrite this block **in place** as phases complete (it is the fast path for a
 resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRITUP.md`).
 
-- **Done & pushed (main @ `32f99f1`):** fine-tuning plan v1 (`docs/FINETUNE_PLAN.md`);
-  P0 (approved label maps `data/manifests/label_maps/`, MPS calibration
-  `results/calibration_mps.json`, `train(train_size=1.0)` recipe fix); P1a
-  (`VIAdapter.pretrain/finetune/embed` in `src/scseqfm/models/vi.py`, tests
-  `tests/test_models_vi_transfer.py` + `tests/test_gene_space.py`). Suites green:
-  `.venv` 113 passed/2 skipped; `.venv-ml` 141 passed.
-- **Next — P1b, in order:** (1) label-map loader (small pure module: apply the
-  source label column → project L1 via `data/manifests/label_maps/*.yaml`;
-  raise on unmapped value) + a `.venv` test; (2) cross-corpus golden fixtures
-  via `scripts/make_golden_subset.py` (~2,000 cells each of eryilmaz/indonesia,
-  stratified by project-L1 × donor, rare floor 200, SEED) → commit h5ad +
-  selection CSV (check sizes are committable); (3) `scripts/run_transfer.py` —
-  plan §6 row matrix (R0a/R0b controls; R1–R5 scVI ladder; R6/R7 G3 zero-shot
-  on hao-full; R8–R10 totalVI; R11/R12 cross-corpus), 5-seed donor-held-out
-  eval reusing `run_evaluation.py` helpers; `results/transfer.json` untracked.
-- **Then P2/P3:** overnight MPS run under the **user-approved "Balanced"
-  config** (2026-12-10): G3 pretrains at **50 epochs**, R10 = 5 per-seed
-  strict 6-donor totalVI refs at 50 epochs each (≈4.0 h total). This overrides
-  the plan's 100-ep defaults — record the config in the results JSON.
-- **Then P5:** WRITUP "Cross-study transfer — fine-tuning results" vs the plan
-  §10 pre-registered criteria (beats 0.827 scVI / 0.924 totalVI on macro-F1
-  + rare recall, with seed spread); update WRITUP's "no fine-tuning results
-  exist yet" line, README results section, AI_USAGE.
-- **Queued after P5 (superseded thread):** repo audit — README staleness
-  (results/limits/figure sections) + main.nf/ci.yml drift.
-- **Do not re-derive:** F1 ≡ F0 (plan §4.2/Appendix A; verified max |Δz| = 0.0);
-  the scvi-tools 1.5.3 transfer-API semantics (vi.py docstring +
-  `tests/test_models_vi_transfer.py`: eval mode after fit/load, `is_trained_`
-  reset on load, SCVI lr via `plan_kwargs`); corpus gene spaces (plan §3);
-  the MPS per-job budgets (`results/calibration_mps.json`). `results/`,
-  `models/`, `data/` are untracked — commit metrics (JSON/CSV), not weights.
+- **Done & pushed (main):** fine-tuning plan v1; P0; P1a (`VIAdapter.pretrain/
+  finetune/embed`, `32f99f1`); P1b (this session): `src/scseqfm/label_maps.py`
+  + tests, cross-corpus golden fixtures (`tests/golden/cellxgene_{eryilmaz,
+  indonesia}_subset_ci.h5ad` + selection CSVs) + `tests/test_cross_subset.py`,
+  `scripts/run_transfer.py` (the full row-matrix driver: Balanced config
+  defaults, dry-run, resumable crash-safe JSON, per-seed R10 refs). Suites
+  green: `.venv` 155 passed/2 skipped; `.venv-ml` 183 passed.
+- **Execution is user-launched, NOT from the AI coding session** (memory
+  separation, user decision 2026-12-11): the overnight MPS run
+  (`./.venv-ml/bin/python scripts/run_transfer.py --rows all --seeds 5 --device
+  mps`, ~4.0 h) is run in a separate terminal; its outputs (`results/*.json`,
+  `models/refs/`) are gitignored.
+- **Next after the run completes (P5):** transcribe `results/transfer.json`
+  into WRITUP "Cross-study transfer — fine-tuning results" (row table vs the
+  0.827/0.924 anchors; plan §10 pre-registered criteria; negative results are
+  results), README pointer, AI_USAGE entry; then resume the superseded
+  repo-audit thread (README staleness, main.nf/ci.yml drift).
+- **Do not re-derive:** F1 ≡ F0 (plan §4.2/Appendix A; the harness records the
+  real-data max diff per R2/R8); scvi-tools 1.5.3 transfer-API semantics
+  (`vi.py` docstring + `tests/test_models_vi_transfer.py`); the Balanced config
+  (plan §7.1 final-run note; recorded in `results/transfer.json config`); the
+  R6/R7 zero-shot rows intentionally zero-pad ~15.4–15.8 k G3 genes
+  (ratio_of_reference ≈ 56% — plan §6 documents this; the <80% warning is
+  expected, not a failure); G1 = the 191 RNA genes of `tests/golden/
+  hao_subset_ci.h5ad` (the committed artifact that defines the task space).
 
 ## Standing policies
 
@@ -215,10 +209,11 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
 ## Common commands
 
 ```bash
-pytest tests/ -q                                  # full suite (113 tests)
+pytest tests/ -q                                  # full suite (155 tests)
 ./.venv/bin/python scripts/make_golden.py          # regenerate synthetic fixtures (intentional spec changes only)
 ./.venv/bin/python scripts/make_golden_subset.py   # regenerate the real-data golden subset (needs data/curated)
 ./.venv/bin/python scripts/lock_dataset.py --dataset <name> --path <file>   # lock a downloaded dataset
+./.venv-ml/bin/python scripts/run_transfer.py --rows all --seeds 5 --device mps  # transfer matrix (~4 h; resumable; user-launched — see AGENTS "Current state")
 nextflow run main.nf -resume                       # full pipeline
 ```
 

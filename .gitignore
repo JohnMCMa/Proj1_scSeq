@@ -31,6 +31,9 @@ ENV/
 work/
 results/
 
+# Model artifacts (derived; gitignored per plan §5 — commit metrics, not weights)
+models/
+
 # Data (large, not committed — use data/manifests/ for provenance)
 data/raw/
 data/curated/

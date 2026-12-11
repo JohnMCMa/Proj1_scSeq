@@ -267,6 +267,15 @@ the 191-gene headline run, which the headline-based estimate in plan v1 missed
 G3 references (R6/R7 zero-shot rows only) at 50 epochs → saves ~1.7 h, total ≈
 3.8 h. The 100-epoch cap is the default.
 
+**Final run config ("Balanced", user-approved 2026-12-10):** the two G3
+references at **50 epochs** AND R10's five per-seed strict 6-donor totalVI
+references at **50 epochs** each (0.38 + 0.74 + 0.52 + 0.97 + 0.37 + 5×0.14 +
+fine-tunes/eval 0.30 ≈ **4.0 h** — inside the approved 3–5 h window). The
+100-epoch values remain the documented quality floor; the override is recorded
+in `results/transfer.json` (`config.epochs`, `config.balanced`) and
+`scripts/run_transfer.py` defaults to it (`--g3-epochs/--strict-epochs`
+override back to plan defaults).
+
 The v1 estimates (24 min / 31 min for the G3 scVI pretrains) are void; the
 measured table above is the budget of record. `results/calibration_mps.json`
 (gitignored) holds the raw numbers; re-run the script if the machine changes.
@@ -313,6 +322,26 @@ use `pytest.importorskip("scvi")` and run in `.venv-ml`).
   `--force`; writes incrementally (crash-safe overnight run).
 - Output: `results/transfer.json` — gitignored like `eval_subset.json`; the final
   table is transcribed into `docs/WRITUP.md` (P5).
+
+**BUILT (P1b, 2026-12-10/11).** The driver exists with the spec above, plus:
+`--dry-run` (lightweight pre-flight: input presence, shapes, per-row gene-space
+overlap — runs in the 3.9 venv, no torch), `--slice N` (smoke runs), `--force`,
+and the Balanced-epoch defaults. Reference dirs live under `models/refs/`
+(gitignored). Execution is separated from the AI coding session by design
+(memory): the coding side builds + commits; the user runs:
+
+```bash
+# pre-flight (safe anywhere; ~5 s)
+./.venv/bin/python scripts/run_transfer.py --dry-run --device mps
+# fast smoke: one from-scratch row, CPU, 1 seed (~2–5 min)
+./.venv-ml/bin/python scripts/run_transfer.py --rows R0a --seeds 1 \
+    --device cpu --out results/transfer_smoke.json
+# full-flow smoke: all rows, CPU, tiny (~30 min)
+./.venv-ml/bin/python scripts/run_transfer.py --rows all --seeds 1 \
+    --device cpu --slice 300 --out results/transfer_smoke.json
+# the real overnight run (MPS; resumable — re-run the same command after a crash)
+./.venv-ml/bin/python scripts/run_transfer.py --rows all --seeds 5 --device mps
+```
 
 ### Tests
 
@@ -391,13 +420,20 @@ catch-all cannot hide a transfer effect.
   `reduce_lr_on_plateau=False` — §4.1); count-layer check: **curated corpus
   objects carry raw counts in `X`** (`.raw`/`layers` empty; verified integer
   counts, `curated.X == raw.raw.X` by h5py cross-check on Eryilmaz).
-- **P1 (≈ 1–2 d):** §8 code + tests; `.venv` suite green (104 + new); `.venv-ml` smoke
-  (tiny synthetic transfer, CPU); commit.
-- **P2 (overnight):** scVI references (4: Eryilmaz G1/G3, Indonesia G1/G3) → rows
-  R1–R7 (× 5 seeds) → `results/transfer.json`.
-- **P3 (overnight):** totalVI references (2) → rows R8–R10.
-- **P4:** cross-corpus fixtures (extend `make_golden_subset.py` — the `--eryilmaz` /
-  `--indonesia` args already exist but are currently unused) + rows R11–R12.
+- **P1 (≈ 1–2 d) — DONE 2026-12-10/11** (`32f99f1` P1a + P1b commit): §8 code +
+  tests (`tests/test_models_vi_transfer.py`, `tests/test_gene_space.py`,
+  `tests/test_label_maps.py`, `tests/test_cross_subset.py`; suites: `.venv`
+  155 passed/2 skipped, `.venv-ml` 183 passed); cross-corpus golden fixtures
+  committed (`tests/golden/cellxgene_{eryilmaz,indonesia}_subset_ci.h5ad` +
+  selection CSVs, via `make_golden_subset.py --build cross`); `VIAdapter`
+  transfer API; `scripts/run_transfer.py` driver.
+- **P2/P3 (one overnight MPS run, user-launched):** `run_transfer.py --rows all
+  --seeds 5 --device mps` — references first (scVI G1/G3, totalVI all-Hao,
+  then per-seed strict totalVI refs as R10 needs them), rows R0a–R12 in plan
+  order; `results/transfer.json` written incrementally (crash-safe; re-run the
+  same command to resume).
+- **P4 (folded into P1b — DONE 2026-12-11):** cross-corpus golden fixtures
+  committed (above); rows R11–R12 run within the P2/P3 overnight run.
 - **P5:** WRITUP §"Cross-study transfer — fine-tuning results" (full row table +
   answers to Q1–Q5); `docs/AI_USAGE.md` entry; README pointer; commit code + fixtures.
 
