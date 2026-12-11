@@ -36,6 +36,18 @@ see ``docs/FINETUNE_PLAN.md`` Appendix A):
     ``ModelCls.load_query_data(adata, reference_model=dir)`` reloads it,
     re-running the saved ``setup_anndata`` (``extend_categories=True`` — new
     batch categories are allowed) in place on the query.
+  * **The inference path validates against the source registry and does NOT
+    extend:** ``get_latent_representation(query)`` raises
+    ``ValueError: Category X not found in source registry`` for categorical
+    categories the reference never saw — only the transfer path (the
+    ``load_query_data`` setup re-run) extends. The harness embeds held-out
+    test donors as a separate query object, so ``embed(adata=...)`` extends
+    the source registry's categorical mappings first
+    (``_extend_source_categories`` — the same ``extend_categories=True``
+    semantics the load path uses). With the 1.5.3 default
+    ``encode_covariates=False`` the encoder ignores batch codes entirely
+    (verified: z is batch-invariant, max|Δz| = 0.0 across donor labels), so
+    the extension affects validation only, not the latent.
   * ``load_query_data`` leaves ``is_trained_ = False``, on which
     ``get_latent_representation`` raises RuntimeError — the adapter sets the
     public ``model.is_trained = True`` after loading (the loaded weights are
@@ -243,6 +255,15 @@ class VIAdapter:
         :meth:`finetune` or a row-subset of it) > ``X``/``adt`` (builds a
         from-scratch-layout object) > the object last fitted/pretrained/
         finetuned on.
+
+        An explicit ``adata`` may carry categorical categories the reference
+        never saw (the harness embeds held-out test donors); scvi-tools 1.5.3
+        validates query objects against the source registry and raises on
+        unseen categories, so this method first extends the source registry's
+        categorical mappings (:meth:`_extend_source_categories` — the
+        ``extend_categories=True`` semantics the ``load_query_data`` path
+        uses). The extension does not change the latent under the default
+        ``encode_covariates=False`` (the encoder ignores batch codes).
         """
         if self._model is None:
             raise RuntimeError(
@@ -257,6 +278,7 @@ class VIAdapter:
         # never a running-stat update).
         self._model.module.eval()
         if adata is not None:
+            self._extend_source_categories(adata)
             target = adata
         elif X is not None:
             target = self._to_adata(X, var_names=var_names, obs_names=obs_names, adt=adt)
@@ -331,6 +353,56 @@ class VIAdapter:
                 f"reference has {len(ref_pro)}; first differing channel: {mismatch}"
             )
 
+    def _extend_source_categories(self, target) -> None:
+        """Teach the live source registry about categorical categories present
+        in ``target`` but unknown to it — the ``extend_categories=True``
+        semantics of ``setup_anndata``/``load_query_data``, applied in place.
+
+        scvi-tools 1.5.3 validates every query object against the source
+        registry's categorical mapping and raises ``ValueError: Category X not
+        found in source registry`` on unseen values. The transfer path avoids
+        this (``load_query_data`` re-runs setup with ``extend_categories=True``);
+        the inference path (``get_latent_representation`` →
+        ``_validate_anndata`` → ``transfer_fields``) does NOT — so a query
+        carrying donors the reference never saw raises. The transfer harness
+        embeds held-out test donors as a separate query object
+        (``scripts/run_transfer.py``), so :meth:`embed` extends the source
+        registry's categorical mappings here before validation.
+
+        Semantics note (verified in 1.5.3, pinned in
+        ``tests/test_models_vi_transfer.py``): with the default
+        ``encode_covariates=False`` the encoder ignores batch codes entirely —
+        z is batch-invariant (max|Δz| = 0.0 across donor labels) — so this
+        extension affects validation only, not the latent. It keeps the
+        registry honest for any configuration that does consume batch codes.
+        """
+        mgr = self._model.adata_manager
+        field_registries = mgr._registry["field_registries"]
+        for field in mgr.fields:
+            # default fields (e.g. the labels field) auto-create their obs
+            # column on any target and never raise; only non-default
+            # categorical fields (batch, covariates) can reject categories
+            if getattr(field, "is_default", True):
+                continue
+            mapping_key = getattr(field, "CATEGORICAL_MAPPING_KEY", None)
+            if mapping_key is None:
+                continue
+            entry = field_registries.get(field.registry_key)
+            if not isinstance(entry, dict):
+                continue
+            state_registry = entry.get("state_registry")
+            if not isinstance(state_registry, dict) or mapping_key not in state_registry:
+                continue
+            # the field's own extension logic (the same call the
+            # load_query_data setup re-run makes): validates the target's
+            # column, appends the missing categories, returns the new state
+            # registry. Write the extended mapping back in place so the
+            # model's manager validates the target on the next pass.
+            new_state_registry = field.transfer_field(
+                state_registry, target, extend_categories=True
+            )
+            state_registry[mapping_key] = new_state_registry[mapping_key]
+
     def pretrain(self, adata, out_dir, batch_key: Optional[str] = None,
                  gene_set: Optional[Sequence] = None, max_epochs: int = 100,
                  lr: Optional[float] = None, device: Optional[str] = None,
@@ -340,8 +412,12 @@ class VIAdapter:
         ``adata`` — AnnData with raw counts in ``.X`` (Ensembl-keyed var_names);
         totalVI additionally requires ADT in ``obsm['protein']`` (same layout as
         :meth:`fit`). ``batch_key`` — obs column for batch correction (the plan
-        uses ``"donor_id"``). ``gene_set`` — optional named gene restriction
-        (the G1/G3 design of the plan, §3); the corpus is subset to it.
+        uses ``"donor_id"``); **ignored for the multimodal (totalVI) modality**
+        (assistant decision 2026-12-11, user-confirmed: totalVI is
+        batch-invariant — see the note in the body and docs/WRITUP.md).
+        ``gene_set`` — optional named gene
+        restriction (the G1/G3 design of the plan, §3); the corpus is subset to
+        it.
 
         Persists ``ModelCls.save(out_dir, save_anndata=False)`` plus a
         ``sidecar.json`` recipe record (n_obs, var_names, batch categories,
@@ -353,6 +429,19 @@ class VIAdapter:
         self._set_seeds()
         sub, gene_record = self._subset_genes(adata, gene_set) if gene_set is not None else (adata.copy(), None)
 
+        # Assistant decision 2026-12-11, user-confirmed (docs/WRITUP.md
+        # "totalVI is batch-invariant"): totalVI's latent must never consume
+        # donor batch codes, matching scVI's encode_covariates=False, so the scVI-vs-totalVI
+        # gap isolates the modality effect (RNA vs RNA+ADT) rather than batch
+        # handling. Donor batch correction is also inherently unavailable for the
+        # held-out test donors the harness embeds (the reference never saw them,
+        # so there are no learned per-donor parameters). Enforced here: batch_key
+        # is ignored for the multimodal modality (recorded as None in the
+        # sidecar). scVI (rna) keeps batch_key — it is a validation-layer no-op
+        # for the latent (encode_covariates=False) but exercises the registry
+        # extension the transfer tests pin.
+        if self.modality == "multimodal":
+            batch_key = None
         setup_kwargs = {}
         if batch_key is not None:
             setup_kwargs["batch_key"] = batch_key

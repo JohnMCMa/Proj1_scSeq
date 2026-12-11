@@ -17,12 +17,23 @@ Rewrite this block **in place** as phases complete (it is the fast path for a
 resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRITUP.md`).
 
 - **Done & pushed (main):** fine-tuning plan v1; P0; P1a (`VIAdapter.pretrain/
-  finetune/embed`, `32f99f1`); P1b (this session): `src/scseqfm/label_maps.py`
-  + tests, cross-corpus golden fixtures (`tests/golden/cellxgene_{eryilmaz,
+  finetune/embed`, `32f99f1`); P1b: `src/scseqfm/label_maps.py` + tests,
+  cross-corpus golden fixtures (`tests/golden/cellxgene_{eryilmaz,
   indonesia}_subset_ci.h5ad` + selection CSVs) + `tests/test_cross_subset.py`,
   `scripts/run_transfer.py` (the full row-matrix driver: Balanced config
-  defaults, dry-run, resumable crash-safe JSON, per-seed R10 refs). Suites
-  green: `.venv` 155 passed/2 skipped; `.venv-ml` 183 passed.
+  defaults, dry-run, resumable crash-safe JSON, per-seed R10 refs).
+- **In working tree (uncommitted, 2026-12-11):** (a) transfer-driver vocabulary
+  fix — `MODALITY_OF` maps the driver's "scvi"/"totalvi" row vocabulary into the
+  adapter's "rna"/"multimodal" contract at all 5 construction sites, pinned by
+  `tests/test_transfer_driver.py` (2 tests, run in the 3.9 CI venv; the smoke
+  crash the user surfaced); (b) **totalVI batch-invariance (assistant decision,
+  user-confirmed)** —
+  `VIAdapter.pretrain` forces `batch_key=None` for `modality="multimodal"`, so
+  the totalVI latent never consumes donor batch codes (matches scVI's
+  `encode_covariates=False`; avoids the one-hot `num_classes` wall on the
+  harness's held-out test donors). Pinned by
+  `test_totalvi_z_is_batch_invariant` + `test_totalvi_embed_held_out_test_donors`.
+  Suites green: `.venv` 157 passed/2 skipped; `.venv-ml` 190 passed.
 - **Execution is user-launched, NOT from the AI coding session** (memory
   separation, user decision 2026-12-11): the overnight MPS run
   (`./.venv-ml/bin/python scripts/run_transfer.py --rows all --seeds 5 --device
@@ -35,8 +46,13 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   repo-audit thread (README staleness, main.nf/ci.yml drift).
 - **Do not re-derive:** F1 ≡ F0 (plan §4.2/Appendix A; the harness records the
   real-data max diff per R2/R8); scvi-tools 1.5.3 transfer-API semantics
-  (`vi.py` docstring + `tests/test_models_vi_transfer.py`); the Balanced config
-  (plan §7.1 final-run note; recorded in `results/transfer.json config`); the
+  (`vi.py` docstring + `tests/test_models_vi_transfer.py`); **totalVI is
+  batch-invariant (assistant decision 2026-12-11, user-confirmed; WRITUP
+  §"Decision: totalVI is batch-invariant")** — the adapter drops `batch_key`
+  for multimodal, so the
+  scVI-vs-totalVI gap isolates the modality effect (RNA vs RNA+ADT); the
+  Balanced config (plan §7.1 final-run note; recorded in
+  `results/transfer.json config`); the
   R6/R7 zero-shot rows intentionally zero-pad ~15.4–15.8 k G3 genes
   (ratio_of_reference ≈ 56% — plan §6 documents this; the <80% warning is
   expected, not a failure); G1 = the 191 RNA genes of `tests/golden/

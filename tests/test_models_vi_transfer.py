@@ -21,6 +21,12 @@ API semantics, not model quality:
   * the caller's query AnnData is never mutated; ``embed(adata=<row subset
     of the aligned query>)`` works and matches the full extraction (the
     cross-corpus harness pattern).
+  * the inference path validates query objects against the source registry
+    and does NOT extend (``ValueError: Category X not found in source
+    registry`` on unseen donors); ``VIAdapter.embed`` extends the source
+    registry's categorical mappings first (the driver's held-out test-donor
+    pattern), and z is batch-invariant under the default
+    ``encode_covariates=False``.
   * totalVI: the protein channel contract (names + count must match the
     reference exactly).
 
@@ -78,6 +84,24 @@ def query_adata() -> ad.AnnData:
     a.var_names = [f"G{i}" for i in range(12)]
     a = a[:, [f"G{i}" for i in range(10)]]
     a.obs_names = [f"qry{i}" for i in range(150)]
+    a.obs["donor_id"] = np.array(["D3"] * 75 + ["D4"] * 75)
+    return a
+
+
+@pytest.fixture(scope="module")
+def matched_query() -> ad.AnnData:
+    """Same var space as the reference (12 genes G0-G11) but donors D3/D4,
+    which the reference (D1/D2) has never seen. Used by
+    TestQueryCategoryExtension to isolate the source-registry category
+    extension from the var-alignment (zero-padding) behaviour that
+    ``query_adata`` (10 of 12 genes) covers separately. scvi-tools validates
+    the query var count against the reference (``_layer_field`` raises on a
+    mismatch); the driver never sees this because its queries are gene-set
+    restricted to the reference space."""
+    rng = np.random.default_rng(SEED + 1)
+    a = ad.AnnData(X=rng.poisson(2.0, size=(150, 12)).astype(np.float32))
+    a.var_names = [f"G{i}" for i in range(12)]
+    a.obs_names = [f"mq{i}" for i in range(150)]
     a.obs["donor_id"] = np.array(["D3"] * 75 + ["D4"] * 75)
     return a
 
@@ -222,6 +246,101 @@ class TestFinetuneF0:
         assert dict(query_adata.uns) == before_uns
         assert list(query_adata.var_names) == before_var
         assert list(query_adata.obs.columns) == before_obs_cols
+
+
+# --------------------------------------------------------------------------- #
+# query-category extension (the held-out test-donor pattern)
+# --------------------------------------------------------------------------- #
+class TestQueryCategoryExtension:
+    """scvi-tools 1.5.3 validates every query object against the source
+    registry's categorical mapping and raises ``ValueError: Category X not
+    found in source registry`` on unseen categories — the INFERENCE path
+    (``get_latent_representation`` → ``_validate_anndata`` →
+    ``transfer_fields``) never extends; only the transfer path (the
+    ``load_query_data`` setup re-run, ``extend_categories=True``) does. The
+    driver's pattern — finetune on train-donor cells, then embed the
+    held-out test-donor cells (``scripts/run_transfer.py``) — presents
+    categories the reference never saw, so ``VIAdapter.embed`` extends the
+    source registry's categorical mappings first (the same semantics the load
+    path uses). With the 1.5.3 default ``encode_covariates=False`` the
+    encoder ignores batch codes entirely: the extension is a validation-layer
+    fix, and z is batch-invariant (pinned below)."""
+
+    def test_embed_held_out_test_donors(self, ref_dir, matched_query):
+        """The driver's exact pattern: finetune on the train-donor cells,
+        then embed the test-donor cells — donors unknown to the reference.
+        Without the source-registry extension this raises
+        ``ValueError: Category D4 not found in source registry``."""
+        train = matched_query[matched_query.obs["donor_id"] == "D3"]
+        test = matched_query[matched_query.obs["donor_id"] == "D4"]
+        vi = VIAdapter(modality="rna", n_latent=8, seed=SEED, device="cpu")
+        vi.finetune(train, ref_dir, variant="f1", max_epochs=1)
+        z_test = vi.embed(adata=test)
+        assert z_test.shape == (75, 8)
+        assert np.isfinite(z_test).all()
+        # the train cells still embed consistently through the same adapter
+        z_train = vi.embed(adata=train)
+        assert z_train.shape == (75, 8)
+
+    def test_registry_learns_new_categories(self, ref_dir, matched_query):
+        """After embedding unknown categories, the source registry knows them
+        (the extension is in-place on the live manager registry)."""
+        train = matched_query[matched_query.obs["donor_id"] == "D3"]
+        test = matched_query[matched_query.obs["donor_id"] == "D4"]
+        vi = VIAdapter(modality="rna", n_latent=8, seed=SEED, device="cpu")
+        vi.finetune(train, ref_dir, variant="f0")
+        vi.embed(adata=test)
+        fr = vi._model.adata_manager._registry["field_registries"]
+        mapping = [str(c) for c in fr["batch"]["state_registry"]["categorical_mapping"]]
+        assert sorted(mapping) == ["D1", "D2", "D3", "D4"]
+        # ...and a second embed of the same cells is stable (no re-extension
+        # drift): identical latents
+        z1 = vi.embed(adata=test)
+        z2 = vi.embed(adata=test)
+        np.testing.assert_array_equal(z1, z2)
+
+    def test_z_is_batch_invariant(self, ref_dir, matched_query):
+        """1.5.3 default ``encode_covariates=False``: the encoder ignores
+        batch codes — z is EXACTLY identical for the same cells under any
+        donor label (the extension changes validation, not the latent)."""
+        vi = VIAdapter(modality="rna", n_latent=8, seed=SEED, device="cpu")
+        vi.finetune(matched_query, ref_dir, variant="f0")
+        z_orig = vi.embed(adata=matched_query[:50])
+        relabeled = matched_query[:50].copy()
+        relabeled.obs["donor_id"] = "D9"  # category unknown to the reference
+        z_relabeled = vi.embed(adata=relabeled)
+        np.testing.assert_array_equal(z_orig, z_relabeled)
+
+    def test_totalvi_z_is_batch_invariant(self, totalvi_ref, totalvi_query):
+        """Assistant decision 2026-12-11 (user-confirmed): totalVI is
+        batch-invariant — its latent
+        never consumes donor batch codes (the adapter ignores ``batch_key`` for
+        the multimodal modality, matching scVI's ``encode_covariates=False``),
+        so z is EXACTLY identical for the same cells under any donor label.
+        This is what makes the scVI-vs-totalVI gap isolate the modality effect
+        (RNA vs RNA+ADT) rather than batch handling, and it is also what lets
+        the held-out test donors embed at all (the reference never saw them, so
+        there are no learned per-donor parameters to apply)."""
+        vi = VIAdapter(modality="multimodal", n_latent=8, seed=SEED, device="cpu")
+        vi.finetune(totalvi_query, totalvi_ref, variant="f0")
+        z_orig = vi.embed(adata=totalvi_query[:50])
+        relabeled = totalvi_query[:50].copy()
+        relabeled.obs["donor_id"] = "T9"  # category the reference never saw
+        z_relabeled = vi.embed(adata=relabeled)
+        np.testing.assert_array_equal(z_orig, z_relabeled)
+
+    def test_totalvi_embed_held_out_test_donors(self, totalvi_ref, totalvi_query):
+        """The driver's totalVI pattern: finetune on the train-donor cells,
+        then embed the held-out test donors. Because totalVI is batch-invariant
+        (no batch field), the unknown test-donor categories need no registry
+        extension — the embed succeeds without the one-hot num_classes wall."""
+        train = totalvi_query[totalvi_query.obs["donor_id"] == "T3"]
+        test = totalvi_query[totalvi_query.obs["donor_id"] == "T4"]
+        vi = VIAdapter(modality="multimodal", n_latent=8, seed=SEED, device="cpu")
+        vi.finetune(train, totalvi_ref, variant="f0")
+        z = vi.embed(adata=test)
+        assert z.shape == (60, 8)
+        assert np.isfinite(z).all()
 
 
 # --------------------------------------------------------------------------- #

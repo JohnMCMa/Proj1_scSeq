@@ -155,6 +155,67 @@ Verified against the installed source + CPU-tiny runs while building
   setup re-run raises on a protein column-count or column-name mismatch. The
   query must present the reference's exact channel set.
 
+## Decision: totalVI is batch-invariant (assistant decision 2026-12-11; user re-examined and confirmed retention same day)
+
+**Attribution.** This decision was made by the AI assistant, not the user. On
+2026-12-11 the user re-examined it and chose to retain it after the mechanism
+below was re-verified empirically against the installed scvi-tools 1.5.3.
+
+**Decision: totalVI (the `multimodal` modality) carries no batch component.**
+`VIAdapter.pretrain` ignores `batch_key` for `modality="multimodal"`, so
+totalVI's latent never consumes donor batch codes — matching scVI, whose
+`encode_covariates=False` already makes its latent batch-invariant. The
+scVI-vs-totalVI gap therefore isolates the **modality effect** (RNA vs
+RNA+ADT) rather than confounding it with batch handling.
+
+**Why.** Two forces converged:
+
+1. **The one-hot `num_classes` wall (empirically verified 2026-12-11).**
+   With `batch_key="donor_id"`, embedding a query whose donor categories the
+   reference never saw fails in two layers: first `ValueError: Category <X> not
+   found in source registry` (validation layer — cleared by the adapter's
+   `_extend_source_categories`), then `RuntimeError: Class values must be
+   smaller than num_classes` (encoding layer — the batch field's categorical
+   encoding is bounded by the reference's category count, and unseen-donor codes
+   fall outside it). The transfer harness embeds **held-out test donors the
+   reference never saw**, so for totalVI the `batch_key` path cannot work at
+   all. scVI does *not* raise in the same scenario (pinned by
+   `test_z_is_batch_invariant`, which embeds an unseen category through the
+   extension) — an asymmetry between the two model classes in scvi-tools 1.5.3
+   whose internal cause is not diagnosed here; the empirical fact is what
+   motivates the asymmetric handling. The module itself contains no batch layer
+   in either configuration (verified: no module with "batch" in its name) — the
+   wall lives in the encoding path, not in the network.
+2. **Donor batch correction is unavailable for the test donors anyway.** The
+   reference never saw the held-out donors, so there are no learned per-donor
+   parameters to apply to them — a per-donor correction could not transfer. The
+   batch field would be inert for exactly the cells the harness cares about.
+
+**Scientific neutrality.** Because the encoder never consumes batch codes
+(`encode_covariates=False`; no batch layer exists in the module), batch
+handling cannot shift the latent: with `batch_key=None`, z is byte-identical
+under any donor relabel (pinned by `test_totalvi_z_is_batch_invariant`). The
+change therefore alters no metric — its only effects are making held-out test
+donor embedding possible for totalVI and recording `batch_key=None` in the
+sidecar.
+
+**Enforcement.** `src/scseqfm/models/vi.py` `VIAdapter.pretrain` forces
+`batch_key = None` when `self.modality == "multimodal"` (the scVI/`rna` path is
+unchanged — it keeps `batch_key`, a validation-layer no-op for the latent that
+exercises the registry-extension the transfer tests pin). Pinned by
+`tests/test_models_vi_transfer.py::test_totalvi_z_is_batch_invariant` (z is
+byte-identical under any donor relabel) and
+`test_totalvi_embed_held_out_test_donors`. The driver
+(`scripts/run_transfer.py`) still passes `batch_key="donor_id"` uniformly; the
+adapter drops it for totalVI, and the sidecar records the effective
+`batch_key=None`.
+
+**Scope note.** This does **not** change the headline Hao result (totalVI
+0.924 macro-F1, 2026-12-09): that was a within-corpus donor-split where the
+train/test donors are all in the reference, and scVI/totalVI latents were
+batch-invariant there too. It matters for the **cross-study transfer rows**
+(R0–R12), where the query donors are unseen by the reference.
+
 ## Seed policy
 
 All random seeds in this project are set to **20200208** (single constant: `scseqfm.config.SEED`). This covers GMM gating (`random_state`), donor/study split shuffling, model initialisation, and fixture generation. Tests that vary the seed to probe seed-sensitivity pass it explicitly.

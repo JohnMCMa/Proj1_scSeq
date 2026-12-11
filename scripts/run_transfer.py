@@ -88,6 +88,12 @@ REFERENCES = {
     "scvi_indonesia_g3": dict(model="scvi", corpus="ind", space="g3"),
     "totalvi_hao_all": dict(model="totalvi", corpus="hao_merged", space="g1"),
 }
+# Vocabulary boundary: the row matrix and REFERENCES speak the scvi-tools model
+# class names ("scvi"/"totalvi"); VIAdapter validates its own modality
+# vocabulary ("rna"/"multimodal", see src/scseqfm/models/vi.py __init__). Map
+# exactly once, at every VIAdapter construction — never pass a row-model string
+# through as the adapter modality (2026-12-11 smoke crash; WRITUP failure log).
+MODALITY_OF = {"scvi": "rna", "totalvi": "multimodal"}
 # R10 strict references (totalVI, Hao minus that seed's 2 test donors) are
 # named totalvi_hao_strict_<donor1>_<donor2> and built on demand.
 
@@ -364,7 +370,8 @@ def ensure_reference(name: str, cfg: RunConfig, state: dict, g1: list) -> Path:
     spec = REFERENCES[name]
     path = ref_dir_for(name)
     epochs = ref_epochs(name, spec, cfg)
-    adapter = VIAdapter(modality=spec["model"], n_latent=10, seed=SEED, device=cfg.device)
+    adapter = VIAdapter(modality=MODALITY_OF[spec["model"]], n_latent=10,
+                        seed=SEED, device=cfg.device)
     adata = load_corpus(spec["corpus"], n_rows=cfg.slice)
     gene_set = g1 if spec["space"] == "g1" else None
     if ref_is_current(path, spec["model"], adata.n_obs, adata.n_vars, epochs, cfg.device):
@@ -377,6 +384,12 @@ def ensure_reference(name: str, cfg: RunConfig, state: dict, g1: list) -> Path:
     t0 = time.time()
     log(f"building reference {name}: {adata.shape} @ {epochs} ep on {cfg.device} "
         f"(gene space: {spec['space']})")
+    # batch_key="donor_id" is a no-op for the totalVI (multimodal) rows: the
+    # adapter forces totalVI batch-invariant (assistant decision 2026-12-11,
+    # user-confirmed; see docs/WRITUP.md), so its latent never consumes donor
+    # batch codes — matching
+    # scVI. For the scVI rows it is a validation-layer no-op (encode_covariates
+    # =False) that exercises the registry extension the transfer tests pin.
     adapter.pretrain(adata, out_dir=str(path), batch_key="donor_id",
                      gene_set=gene_set, max_epochs=epochs, device=cfg.device)
     release(adata)
@@ -408,7 +421,8 @@ def ensure_strict_reference(name: str, cfg: RunConfig, state: dict) -> Path:
         release(merged, sub)
         return path
     t0 = time.time()
-    adapter = VIAdapter(modality="totalvi", n_latent=10, seed=SEED, device=cfg.device)
+    adapter = VIAdapter(modality=MODALITY_OF["totalvi"], n_latent=10,
+                        seed=SEED, device=cfg.device)
     log(f"building reference {name}: {sub.shape} (donors minus {test_donors}) "
         f"@ {epochs} ep on {cfg.device}")
     adapter.pretrain(sub, out_dir=str(path), batch_key="donor_id",
@@ -449,7 +463,8 @@ def _ms(vals: list) -> dict:
 
 def from_scratch_latent(model: str, tgt: dict, cfg: RunConfig) -> np.ndarray:
     """R0a/R0b: VIAdapter.fit on ALL target cells (the headline protocol)."""
-    adapter = VIAdapter(modality=model, n_latent=10, seed=SEED, device=cfg.device)
+    adapter = VIAdapter(modality=MODALITY_OF[model], n_latent=10,
+                        seed=SEED, device=cfg.device)
     if model == "scvi":
         adapter.fit(tgt["rna"], var_names=tgt["rna_names"], obs_names=tgt["obs_names"])
     else:
@@ -497,7 +512,8 @@ def run_row(row: Row, cfg: RunConfig, state: dict, tgt: dict, g1: list,
             rec["gene_alignment"] = None
         elif row.variant == "f0":  # frozen probe: load reference, no training
             if row.row not in f0_latents:
-                adapter = VIAdapter(modality=row.model, n_latent=10, seed=SEED, device=cfg.device)
+                adapter = VIAdapter(modality=MODALITY_OF[row.model], n_latent=10,
+                                seed=SEED, device=cfg.device)
                 adapter.finetune(prepared_query(row.model, tgt, ref_path),
                                  str(ref_path), variant="f0", device=cfg.device)
                 f0_latents[row.row] = adapter.embed()
@@ -510,7 +526,8 @@ def run_row(row: Row, cfg: RunConfig, state: dict, tgt: dict, g1: list,
                 q_full_cache[cache_key] = prepared_query(row.model, tgt, ref_path)
             q_full = q_full_cache[cache_key]
             q_train = q_full[train_idx].copy()
-            adapter = VIAdapter(modality=row.model, n_latent=10, seed=SEED, device=cfg.device)
+            adapter = VIAdapter(modality=MODALITY_OF[row.model], n_latent=10,
+                                seed=SEED, device=cfg.device)
             adapter.finetune(q_train, str(ref_path), variant=row.variant,
                               max_epochs=cfg.ft_epochs, device=cfg.device)
             rec["gene_alignment"] = adapter.gene_alignment
