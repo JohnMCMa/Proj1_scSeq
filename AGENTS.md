@@ -86,6 +86,15 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
   on, `train(train_size=1.0, validation_size=0.0)` CRASHES (the plateau
   scheduler requires a validation loader) while the identical scVI call works
   (verified in `scripts/calibrate_mps.py`, 2026-12-10; see docs/WRITUP.md).
+  More 1.5.3 gotchas (verified in P1, pinned in
+  `tests/test_models_vi_transfer.py`): the generic (SCVI) `train()` has no
+  `lr` kwarg — the learning rate is a `TrainingPlan` parameter, passed via
+  `plan_kwargs` (passing `lr=` raises in Lightning's Trainer), while
+  `TOTALVI.train` keeps an explicit `lr`; `load_query_data` sets
+  `is_trained_ = False`, on which `get_latent_representation` raises (a
+  load-only "frozen probe" must set the public `model.is_trained = True`);
+  the transfer model sits in eval mode after `load_query_data`, but
+  `get_latent_representation` never calls `.eval()` itself.
 
 ### 4. Determinism and dependency layering
 

@@ -114,6 +114,47 @@ after which `train_size=1.0` works for both model classes. The default-totalVI
 scheduler pair would also have broken 5-seed comparability — caught before the
 overnight run.
 
+## Resolved: scvi-tools 1.5.3 transfer-API gotchas (P1, 2026-12-10)
+
+Verified against the installed source + CPU-tiny runs while building
+`VIAdapter.pretrain/finetune/embed` (all pinned in
+`tests/test_models_vi_transfer.py`):
+
+- **`load_query_data` leaves the model "untrained":** it sets
+  `is_trained_ = False`, on which `get_latent_representation` raises
+  `RuntimeError: Trying to query inferred values from an untrained model` —
+  this silently blocks the **f0 frozen probe** (load-only, no `train()`).
+  The adapter sets the public `model.is_trained = True` after loading (the
+  loaded weights ARE the trained reference's).
+- **`train()` is asymmetric:** the generic (SCVI) `train()` has **no `lr`
+  parameter** in 1.5.3 — the learning rate belongs to the `TrainingPlan` and
+  must go via `plan_kwargs={"lr": ...}` (passing `lr=` leaks into Lightning's
+  `Trainer` and raises `TypeError`). `TOTALVI.train` keeps an explicit
+  `lr=4e-3` parameter. The adapter routes per class; both record the effective
+  lr in the sidecar.
+- **F1 (scArches partial) cannot move the z latent: F1 ≡ F0.** With the
+  default freeze flags, 1.5.3's `_set_params_online_update` puts
+  gradient-zeroing hooks on **every** linear layer of each `FCLayers` block
+  (the 1.5.3 VAE nests them as `z_encoder.encoder` / `l_encoder.encoder`, so
+  the `"fc_layers" in key` rules match); BatchNorm freezes (`momentum=0`),
+  dropout → p=0. The only things that update are `l_encoder` (library size)
+  and — totalVI — the protein background; neither enters the z path. Verified:
+  max |z(f1) − z(f0)| = **0.0** after fine-tuning. F1 is therefore the
+  *procedural control* row of the ladder; F1b (encoder BN running stats
+  adapt, ~1e-4 latent shift) and F2 (fully unfrozen, ~1e-2 at 2 epochs tiny)
+  do move it. (With `batch_representation="one-hot"` — the default — no
+  learnable batch embedding exists in the module at all.)
+- **Inference mode:** `get_latent_representation` never calls `module.eval()`,
+  but both `fit()` (Lightning) and `load_query_data` (explicit
+  `module.eval()`) leave the module in **eval mode** — the adapter re-asserts
+  `.eval()` before every extraction as a version-proof guarantee. A
+  train-mode forward would shift latents (measured ~1.35 max) and drift
+  BatchNorm running stats.
+- **Protein channels are validated, not reconciled:** `prepare_query_anndata`
+  pads/sorts the RNA var only (never the protein obsm); `load_query_data`'s
+  setup re-run raises on a protein column-count or column-name mismatch. The
+  query must present the reference's exact channel set.
+
 ## Seed policy
 
 All random seeds in this project are set to **20200208** (single constant: `scseqfm.config.SEED`). This covers GMM gating (`random_state`), donor/study split shuffling, model initialisation, and fixture generation. Tests that vary the seed to probe seed-sensitivity pass it explicitly.

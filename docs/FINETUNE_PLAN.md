@@ -136,22 +136,33 @@ records: n_obs, gene set, batch categories, device, scvi/torch/anndata versions,
 and the full recipe. The directory is gitignored (derived artifact); the sidecar + code
 + seed regenerate it (§5).
 
-### 4.2 Fine-tune freeze ladder (verified `load_query_data` semantics)
+### 4.2 Fine-tune freeze ladder (verified `load_query_data` semantics, 1.5.3)
 
-From `_set_params_online_update` (1.5.3; Appendix A), with `unfrozen=False` the
-parameters that **keep gradients** are: the `l_encoder` layer (latent mean/logvar),
-the `_embeddings_dict` (batch embeddings), and — totalVI only, **always** — the protein
-background `background_pro_alpha` / `background_pro_log_beta`. The first linear of each
-`FCLayers` block is frozen via a forward hook, deeper layers get
-`requires_grad=False`, BatchNorm running stats freeze when the flag is set, and
-Dropout goes to p=0 when `freeze_dropout=True`.
+From `_set_params_online_update` (1.5.3; Appendix A), with `unfrozen=False`:
+the parameters that **keep gradients** are the `l_encoder` (library size) and —
+totalVI only, **always** — the protein background
+`background_pro_alpha` / `background_pro_log_beta`. With
+`freeze_expression=True`/`freeze_decoder_first_layer=True` (the defaults) ALL
+linear layers of each `FCLayers` block receive gradient-zeroing hooks (1.5.3
+hooks every layer when the flag is set; with the recipe's `n_layers=1` the
+first layer is the only layer, so this is the full scArches freeze).
+BatchNorm freezes when the flag is set (`momentum=0` + weight/bias
+`requires_grad=False`), Dropout → p=0 with `freeze_dropout=True`.
+(`_embeddings_dict` batch embeddings keep grad in the generic rule, but with
+`batch_representation="one-hot"` — the scVI/totalVI default — no such
+parameter exists in the module, so the rule is vacuous here.)
 
 | Variant | flags | what trains | use |
 |---|---|---|---|
 | **F0** frozen probe | `load_query_data` + **no `train()`** | nothing | zero-shot; the pure transfer row |
-| **F1** partial (scArches default) | defaults + `freeze_dropout=True` | l_encoder + batch embeddings (+ protein background for totalVI) | default fine-tune |
-| **F1b** partial + BN adapt | F1 + `freeze_batchnorm_encoder=False` | F1 + encoder BN running stats | distribution-shift sensitivity |
-| **F2** full | `unfrozen=True` | everything | aggressive fine-tune |
+| **F1** partial (scArches default) | defaults + `freeze_dropout=True` | l_encoder (+ protein background for totalVI) — **not the z latent: F1 ≡ F0 (verified, max latent diff 0.0)** | default fine-tune; the procedural control row |
+| **F1b** partial + BN adapt | F1 + `freeze_batchnorm_encoder=False` | F1 + encoder BN running stats (latent shifts ~1e-4) | distribution-shift sensitivity |
+| **F2** full | `unfrozen=True` | everything (latent shifts ~1e-2 at 2 ep tiny; more at 100) | aggressive fine-tune |
+
+The ladder's scientific content: F0 (zero-shot) vs F1b (BN adapts) vs F2
+(full) — F1 is retained as the control proving the fine-tune procedure itself
+(leaving l_encoder/embeddings/background trainable) cannot move the z latent
+in the 1.5.3 implementation.
 
 Fine-tune recipe (single, **no search** — the ladder is the experiment, not the
 hyperparameters): `lr = pretrain_lr / 10` (1e-4 scVI / 4e-4 totalVI),
@@ -417,18 +428,37 @@ freeze_batchnorm_encoder=True, freeze_batchnorm_decoder=False, freeze_classifier
 transfer_batch=True, datamodule=None)`:
 
 - `unfrozen=True` overrides all freeze flags → every parameter trainable.
-- Defaults (`unfrozen=False`) freeze via `_set_params_online_update`: first linear of
-  each `FCLayers` block via forward hook (modules `encoder_z2_z1` / `decoder_z1_z2`
-  instead get `requires_grad=False`); deeper layers `requires_grad=False`;
-  grad-keeping params = `l_encoder`, `_embeddings_dict.*`, and (totalVI, **always**)
-  `background_pro_alpha` / `background_pro_log_beta`; `freeze_dropout=True` → dropout
-  p=0; `freeze_batchnorm_encoder/decoder=True` → BatchNorm `momentum=0` (running stats
-  frozen).
+- Defaults (`unfrozen=False`) freeze via `_set_params_online_update`: with
+  `freeze_expression=True` / `freeze_decoder_first_layer=True` (the defaults),
+  **every** linear layer of each `FCLayers` block gets a gradient-zeroing hook
+  (1.5.3 skips only the FIRST layer when the flag is False). The 1.5.3 VAE
+  nests its `FCLayers` as `z_encoder.encoder` / `l_encoder.encoder` (SCVI) or
+  `encoder` / `decoder` (totalVI), so the `"fc_layers" in key` rules match via
+  the `fc_layers` child. Grad-keeping params = `l_encoder` and (totalVI,
+  **always**) `background_pro_alpha` / `background_pro_log_beta`;
+  `_embeddings_dict.*` would also keep grad, but with
+  `batch_representation="one-hot"` (default) no such parameter exists in the
+  module. `freeze_dropout=True` → dropout p=0; `freeze_batchnorm_encoder=True`
+  → BatchNorm `momentum=0` + weight/bias `requires_grad=False`. Net effect on
+  the SCVI/totalVI z latent (verified): **f1 ≡ f0** (the z encoder is
+  functionally frozen; l_encoder/background do not enter the z path).
 - `freeze_classifier` / `transfer_batch` apply to SCANVI / SYSVI only — inert here.
+- `load_query_data` calls `model.module.eval()` after loading and sets
+  `is_trained_ = False` (on which `get_latent_representation` raises — the
+  adapter sets the public `model.is_trained = True`; the weights ARE the
+  trained reference's). Verified: the module sits in EVAL mode after both
+  `fit()` and `load_query_data`.
+- `save(dir, save_anndata=False)` writes a single `model.pt` (registry + state
+  dict) in 1.5.3.
 - Query batch categories missing from the reference are **extended** (the load path
   re-runs `setup_anndata(..., extend_categories=True, allow_missing_labels=True)` with
   the saved setup args) — the query AnnData must carry the batch column under the
   *same name* the reference used.
+- **totalVI protein channels must match the reference exactly** (names + count):
+  the setup re-run raises `ValueError` on a column-count or column-name
+  mismatch (`prepare_query_anndata` does not touch the protein obsm). The
+  adapter additionally checks the original query's channels against the loaded
+  registry (`_check_protein_names`) as defense in depth.
 - Query integration requires models trained with scvi ≥ 0.8 — satisfied (1.5.3).
 
 `prepare_query_anndata(adata, reference_model, return_reference_var_names=False,
@@ -436,11 +466,16 @@ inplace=True)` (static): zero-pads + reorders the query to the reference's exact
 var_names; raises on zero overlap; `UserWarning` when |query ∩ ref| / |ref| < 0.8
 (`MIN_VAR_NAME_RATIO`).
 
-`train(...)`: `SCVI.train(max_epochs, lr=1e-3, batch_size=128, train_size,
-validation_size, shuffle_set_split=True, early_stopping=False, ...)`;
-`TOTALVI.train(..., lr=0.004, batch_size=256, early_stopping=True,
-reduce_lr_on_plateau=True, n_steps_kl_warmup=None, n_epochs_kl_warmup=None, ...)` —
-the TOTALVI defaults are the ones this plan explicitly disables.
+`train(...)` — **asymmetric in 1.5.3**: the generic (SCVI)
+`train(max_epochs, accelerator, train_size, validation_size,
+shuffle_set_split, batch_size=128, early_stopping=False, plan_config,
+plan_kwargs, trainer_config, **trainer_kwargs)` has **no `lr` parameter** —
+the learning rate belongs to the `TrainingPlan` (default 1e-3) and must go
+through `plan_kwargs={"lr": ...}`; passing `lr=` leaks into Lightning's
+Trainer and raises. `TOTALVI.train(..., lr=0.004, batch_size=256,
+early_stopping=True, reduce_lr_on_plateau=True, ...)` keeps an explicit `lr`
+parameter; its `early_stopping` / `reduce_lr_on_plateau` True-defaults are the
+ones this plan explicitly disables.
 `get_latent_representation(adata=None, indices=None, give_mean=True, mc_samples=5000,
 batch_size=None, return_dist=False, ...)` — `mc_samples` is inert with
 `give_mean=True`; the plan pins 1.

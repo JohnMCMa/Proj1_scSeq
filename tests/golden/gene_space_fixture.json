@@ -1,0 +1,97 @@
+{
+  "description": "Golden regression fixture for scseqfm.models.vi.align_gene_space (pure function; runs in the 3.9 test venv). Cases: query_names + reference_names -> expected alignment record. The record mirrors scvi-tools prepare_query_anndata semantics: zero gene overlap raises ValueError (match=expected_error); otherwise ratio_of_reference = |query n ref| / |ref| (scvi warns < 0.8), zero_padded = ref genes absent from query, dropped = query genes absent from ref. Ratios are rounded to 6 decimals in the function. Regenerate only on intentional spec change (AGENTS §2); never to 'make tests pass'.",
+  "seed": 20200208,
+  "cases": [
+    {
+      "name": "identical",
+      "query_names": ["G1", "G2", "G3"],
+      "reference_names": ["G1", "G2", "G3"],
+      "expected_error": null,
+      "expected": {
+        "n_reference": 3,
+        "n_query": 3,
+        "n_intersection": 3,
+        "ratio_of_reference": 1.0,
+        "ratio_of_query": 1.0,
+        "n_zero_padded": 0,
+        "n_dropped_query_only": 0,
+        "zero_padded_genes": [],
+        "dropped_query_only_genes": []
+      }
+    },
+    {
+      "name": "query_strict_subset_of_reference",
+      "query_names": ["G1", "G2", "G3", "G4"],
+      "reference_names": ["G1", "G2", "G3", "G4", "G5", "G6"],
+      "expected_error": null,
+      "expected": {
+        "n_reference": 6,
+        "n_query": 4,
+        "n_intersection": 4,
+        "ratio_of_reference": 0.666667,
+        "ratio_of_query": 1.0,
+        "n_zero_padded": 2,
+        "n_dropped_query_only": 0,
+        "zero_padded_genes": ["G5", "G6"],
+        "dropped_query_only_genes": []
+      }
+    },
+    {
+      "name": "query_superset_reordered",
+      "query_names": ["G3", "G7", "G1", "G5", "G2"],
+      "reference_names": ["G1", "G2", "G3", "G4"],
+      "expected_error": null,
+      "expected": {
+        "n_reference": 4,
+        "n_query": 5,
+        "n_intersection": 3,
+        "ratio_of_reference": 0.75,
+        "ratio_of_query": 0.6,
+        "n_zero_padded": 1,
+        "n_dropped_query_only": 2,
+        "zero_padded_genes": ["G4"],
+        "dropped_query_only_genes": ["G5", "G7"]
+      }
+    },
+    {
+      "name": "reordered_but_same_set",
+      "query_names": ["G3", "G1", "G2"],
+      "reference_names": ["G1", "G2", "G3"],
+      "expected_error": null,
+      "expected": {
+        "n_reference": 3,
+        "n_query": 3,
+        "n_intersection": 3,
+        "ratio_of_reference": 1.0,
+        "ratio_of_query": 1.0,
+        "n_zero_padded": 0,
+        "n_dropped_query_only": 0,
+        "zero_padded_genes": [],
+        "dropped_query_only_genes": []
+      }
+    },
+    {
+      "name": "non_string_ids",
+      "query_names": [101, 102, 103],
+      "reference_names": [101, 102, 104],
+      "expected_error": null,
+      "expected": {
+        "n_reference": 3,
+        "n_query": 3,
+        "n_intersection": 2,
+        "ratio_of_reference": 0.666667,
+        "ratio_of_query": 0.666667,
+        "n_zero_padded": 1,
+        "n_dropped_query_only": 1,
+        "zero_padded_genes": ["104"],
+        "dropped_query_only_genes": ["103"]
+      }
+    },
+    {
+      "name": "zero_overlap_raises",
+      "query_names": ["Z1", "Z2"],
+      "reference_names": ["G1", "G2"],
+      "expected_error": "gene-space alignment failed"
+    }
+  ]
+}
