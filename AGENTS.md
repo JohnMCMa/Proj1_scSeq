@@ -16,7 +16,7 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
 Rewrite this block **in place** as phases complete (it is the fast path for a
 resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRITUP.md`).
 
-- **Done & pushed (origin/main @ `38eaeb3`):** fine-tuning plan v1; P0; P1a
+- **Done & pushed (origin/main @ `57f1318`, 2026-12-12):** fine-tuning plan v1; P0; P1a
   (`VIAdapter.pretrain/finetune/embed`, `32f99f1`); P1b (`label_maps.py` +
   tests, cross-corpus golden fixtures + `tests/test_cross_subset.py`, the
   `run_transfer.py` row-matrix driver); **totalVI batch-invariance** (assistant
@@ -26,8 +26,7 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   vocabulary fix** (`MODALITY_OF` maps the driver's "scvi"/"totalvi" row
   vocabulary into the adapter's "rna"/"multimodal" contract at all 5 sites,
   pinned by `tests/test_transfer_driver.py`).
-- **Done, committed, NOT yet pushed (commit `445fbc4`; main ahead 2 of
-  origin/main after the 2026-12-12 commit below):** **evaluate
+- **Done, pushed (commit `445fbc4`, 2026-12-12):** **evaluate
   label-space fix** (assistant decision, user-approved: `evaluate_classifier`
   encoded test labels in the wrong space — test-only → codes 0..K-1 vs the
   classifier's train columns — crashing `brier_score` and silently misaligning
@@ -49,8 +48,7 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   +2.0 pt floor over R0a (the §11 pre-registered negative result stands);
   gap-closure −17.2%. Suites green (re-verified 2026-12-11): `.venv` 162
   passed/2 skipped; `.venv-ml` 195 passed.
-- **Done, committed (2026-12-12 session), NOT yet pushed (main ahead 2 of
-  origin/main):** the two P5 tools (`scripts/transcribe_transfer.py`,
+- **Done, pushed (2026-12-12 session):** the two P5 tools (`scripts/transcribe_transfer.py`,
   `scripts/fix_stale_seeds.py`), `docs/TRANSFER_RESULTS.md`, the
   WRITUP/AI_USAGE/README updates, the `VIAdapter.fit` accelerator fix
   (`accelerator="auto"` → `self.device`; Lightning downgrades "auto" to CPU on
@@ -64,10 +62,16 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   separation, user decision 2026-12-11): heavy runs are launched by the user in
   a separate terminal; outputs (`results/*.json`, `models/refs/`) are gitignored.
   The 2026-12-11 overnight MPS run followed this and is complete.
-- **Next:** (1) researcher writes the Q1–Q5 narrative (the WRITUP "Cross-study
-  transfer" section has the placeholder); (2) remaining repo-audit items
-  (main.nf/ci.yml drift; the README staleness is fixed in the 2026-12-12
-  commit); (3) push to origin (main ahead 2 — user decision).
+- **Next:** (1) researcher writes the Q1–Q5 narrative — the five questions are
+  now listed verbatim in the WRITUP "Cross-study transfer" section (`57f1318`);
+  the narrative placeholder remains for the researcher's judgment. Repo-audit
+  items resolved 2026-12-12 (documented, not code-fixed): main.nf/modules.nf
+  are spec-driven skeletons (inline processes are TODO stubs;
+  `data/reference/gene_mapping.tsv` is a stale reference) — the real execution
+  path is `scripts/run_evaluation.py` + `scripts/run_transfer.py`; ci.yml is
+  correct as-is (the empty `ml` extra is intentional: scvi-tools requires
+  Python ≥3.12, CI runs 3.9/3.11). All committed work pushed to origin
+  (2026-12-12, user decision).
 - **Do not re-derive:** F1 ≡ F0 (plan §4.2/Appendix A; the harness records the
   real-data max diff per R2/R8); scvi-tools 1.5.3 transfer-API semantics
   (`vi.py` docstring + `tests/test_models_vi_transfer.py`); **totalVI is
