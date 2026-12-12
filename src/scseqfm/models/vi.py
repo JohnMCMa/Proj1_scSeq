@@ -239,7 +239,12 @@ class VIAdapter:
                 gene_likelihood="nb",
             )
 
-        model.train(max_epochs=400, accelerator="cpu" if self.device == "cpu" else "auto",
+        # accelerator must be the explicit device string, NOT "auto": Lightning
+        # downgrades "auto" to "cpu" on macOS even though MPS is available
+        # ("GPU available but not used" warning). pretrain/finetune already pass
+        # the device explicitly; fit() must too, or from-scratch rows silently
+        # train on CPU while the transfer rows use MPS.
+        model.train(max_epochs=400, accelerator=self.device,
                     train_size=0.9, shuffle_set_split=False, early_stopping=False)
         self._model = model
         self._adata = adata  # keep the setup-managed adata for embed()

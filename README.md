@@ -4,28 +4,55 @@
 
 ## Headline result
 
-> **TODO: one-sentence finding.** e.g., "Geneformer zero-shot RNA embeddings recover X% of protein-defined immune structure (macro-F1) compared to totalVI using both modalities (Y%), with Z% rare-type recall on donor-held-out splits."
+On a donor-held-out split of the Hao et al. 2021 multimodal PBMC reference
+(2,001 cells, 8 donors, 5-seed mean ± std), **RNA-only scVI embeddings recover
+82.7% macro-F1 of the protein-defined cell-type structure, vs 92.4% for totalVI
+using both RNA + ADT** — a +9.7-point gain from adding protein, with rare-type
+recall +11.8 points (0.769 → 0.887). Marker-positive GMM gating of the protein
+channels alone reaches only 0.457, collapsing on exclusion-defined classes
+(DC/other). Full table, protocol, and cross-study transfer plan in
+[`docs/WRITUP.md`](docs/WRITUP.md).
+
+## Cross-study transfer (2026-12-11)
+
+The R0a–R12 transfer row matrix (Eryilmaz 2026 + Indonesia → the Hao golden
+subset, 5 seeds, MPS) has been run and transcribed. Full row table + pre-registered
+§11 criteria verdicts: [`docs/TRANSFER_RESULTS.md`](docs/TRANSFER_RESULTS.md) and the
+WRITUP "Cross-study transfer" section. The run reproduces the registered anchors
+(R0a scVI-from-scratch **0.8244**, R0b totalVI-from-scratch **0.9264**). Mechanical
+verdict: **no scVI fine-tune variant beats its from-scratch anchor** (Q1 = "no"; the
+§11 negative result stands; gap-closure −17.2%). The scientific Q1–Q5 narrative is the
+researcher's — see the WRITUP placeholder.
 
 ## Limitations
 
-> **TODO: 2–3 bullet points.** e.g.,
-> - CAR-T matrices are hg19-based; harmonization to GRCh38 Ensembl IDs drops N genes (see `results/02_harmonize/marker_report.json`).
-> - Geneformer fine-tune on Mac (MPS) is slow; zero-shot embeddings used for headline numbers.
-> - Cross-study transfer limited to 1–2 CELLxGENE datasets; batch effects may confound.
+- **Headline is RNA-only scVI vs totalVI, not a transformer foundation model.** The current
+  comparison uses scVI (RNA-only VAE) as the "RNA-only embedding" arm; Geneformer/scGPT
+  zero-shot embeddings are planned but not yet implemented (see `docs/FINETUNE_PLAN.md`).
+- **Cross-study transfer run + transcribed (2026-12-11), but the scVI arm is a negative
+  result.** The R0a–R12 row matrix is in [`docs/TRANSFER_RESULTS.md`](docs/TRANSFER_RESULTS.md);
+  no scVI fine-tune variant beats its from-scratch anchor (Q1 = "no"). The Q1–Q5 scientific
+  narrative is pending (researcher).
+- **Gated labels are model-derived, not ground truth.** Mixture-model gating misclassifies
+  cells in the component-overlap region; metrics are reported against both the author's l1/l2
+  labels and derived gated labels (`docs/WRITUP.md`, gating section).
+- **CAR-T stretch task (GSE151511) not started.** Sample→donor mapping must be joined from GEO
+  sample characteristics before donor-level splitting.
 
 ## Figure
 
-![Results figure](results/figures/headline.png)
+> **TODO:** headline figure (scVI vs totalVI macro-F1 / rare-type recall on the
+> donor-held-out split). Placeholder path below; generate before first public push.
 
-> **TODO: generate figure.** Placeholder path above.
+![Results figure](results/figures/headline.png)
 
 ---
 
 ## What this does
 
-Evaluates how much **protein-defined immune cell structure** an **RNA-only foundation-model embedding** recovers, compared with **totalVI** (which uses both RNA + ADT). Key questions:
+Evaluates how much **protein-defined immune cell structure** an **RNA-only embedding** recovers, compared with **totalVI** (which uses both RNA + ADT). The current headline arm is **scVI** (RNA-only VAE) as the "RNA-only embedding"; **Geneformer/scGPT** transformer foundation-model embeddings are planned but not yet implemented (see `docs/FINETUNE_PLAN.md`). Key questions:
 
-1. Can RNA-only embeddings (Geneformer, scGPT) recover CD4/CD8, naive/memory, NK, B-cell labels gated from protein?
+1. Can RNA-only embeddings recover CD4/CD8, naive/memory, NK, B-cell labels gated from protein? (scVI now; Geneformer/scGPT planned.)
 2. How much better/worse is this vs totalVI's multimodal latent space?
 3. Does the embedding transfer across studies (CELLxGENE → Hao 2021)?
 4. Can embedding-derived cell states in CAR-T products (GSE151511) relate to clinical response?
@@ -34,9 +61,10 @@ Evaluates how much **protein-defined immune cell structure** an **RNA-only found
 
 | Dataset | Source | Modality | Assembly | Labels | Status |
 |---------|--------|----------|---------|--------|--------|
-| Hao et al. 2021 PBMC | 10x Genomics / totalVI paper | RNA + ADT (up to 228 Abs) | GRCh38 | l1/l2, protein-gated (mixture models, `scseqfm.gating`) | `data/manifests/datasets.lock.yaml` |
-| CELLxGENE (1–2 sets) | CELLxGENE Census | RNA | GRCh38 | cell_type | TODO |
-| GSE151511 CAR-T | [GSE151511_RAW.tar](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE151nnn/GSE151511/suppl/GSE151511%5FRAW%2Etar) (tar of 24 per-sample tar.gz) | RNA | hg19 | response (stretch) | URL locked; checksum TODO |
+| Hao et al. 2021 PBMC (headline) | GEO GSE164378 / CELLxGENE `b0cf0afa` | RNA + ADT (228 Abs) | GRCh38 (Ensembl) | author l1/l2/l3 + protein-gated (`scseqfm.gating`) | locked (SHA-256 in manifest) |
+| Eryilmaz 2026 vaccine PBMC | CELLxGENE `5912a204` | RNA (354,958 × 35,476) | GRCh38 (Ensembl) | `celltype.l1` (whole-cell; API `suspension_type` is wrong) | locked |
+| Fachrul et al. Indonesia PBMC | CELLxGENE `d1e0e64d` | RNA (199 donors) | GRCh38 (Ensembl) | 13 cell types | locked |
+| GSE151511 CAR-T | [GSE151511_RAW.tar](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE151nnn/GSE151511/suppl/GSE151511%5FRAW%2Etar) (tar of 24 per-sample tar.gz) | RNA | hg19 | response (stretch) | URL locked; checksum in manifest |
 
 **Seed policy:** all random seeds in this project are `20200208` (single constant: `scseqfm.config.SEED`).
 
@@ -44,21 +72,30 @@ Evaluates how much **protein-defined immune cell structure** an **RNA-only found
 
 ## Quick start
 
+The working evaluation path is the two-venv + Python-scripts setup (see
+`AGENTS.md` policy 3b). The Nextflow pipeline and Docker files are scaffolding
+for a future containerised run; their harmonize/embed/evaluate/report stages are
+still placeholders.
+
 ```bash
-# 1. Create environment
-conda env create -f environment.yml
-conda activate scseqfm
+# 1a. Deterministic-core test env (Python 3.9; no torch/scvi-tools)
+python3.9 -m venv .venv && ./.venv/bin/pip install -e ".[dev]"
 
-# 2. Run golden-data tests (no heavy deps needed)
-pytest tests/ -v
+# 1b. ML env (Python 3.12; scvi-tools 1.5.3 + torch) — needed for model tests
+python3.12 -m venv .venv-ml && ./.venv-ml/bin/pip install -e ".[dev]" scvi-tools
 
-# 3. Run the full pipeline (requires data + ML deps)
-nextflow run main.nf -resume
+# 2. Run the deterministic test suite (fast; skips scvi-gated tests in .venv)
+./.venv/bin/python -m pytest tests/ -q
 
-# 4. Or use Docker
-docker build -t scseqfm .
-docker run --rm -v $(pwd)/data:/app/data scseqfm
+# 3. Headline evaluation on the golden subset (donor-held-out, 5 seeds)
+./.venv-ml/bin/python scripts/run_evaluation.py --seeds 5
+
+# 4. Cross-study transfer row matrix (long; user-launched — see AGENTS.md)
+./.venv-ml/bin/python scripts/run_transfer.py --rows all --seeds 5 --device mps
 ```
+
+`environment.yml` (conda) and `Dockerfile` exist for a containerised run but are
+not the primary path; the Nextflow pipeline (`main.nf`) is a skeleton.
 
 ## Project structure
 
@@ -68,27 +105,34 @@ src/scseqfm/
   harmonize.py     # gene symbol -> Ensembl mapping, shared space, marker report
   splits.py        # leak-free donor/study splits
   metrics.py       # macro-F1, rare-type recall, ECE, Brier
+  gating.py        # GMM gating of protein channels (symmetric 90% rule)
+  label_maps.py    # cross-corpus label vocabulary mapping
   data.py          # dataset manifest loader + checksum verification
-  models/          # model adapters (VI, Geneformer, scGPT, CellTypist, LogReg)
+  config.py        # project-wide constants (SEED, POSTERIOR_THRESHOLD)
+  models/vi.py     # SCVI/totalVI adapter (scvi-tools); Geneformer/scGPT planned
 
 tests/
-  golden/          # small synthetic fixtures (committed; regression snapshot)
-  test_*.py        # pytest suite (48 tests, all passing)
+  golden/          # committed regression fixtures (synthetic + real-data subset)
+  test_*.py        # pytest suite (162 in .venv py3.9; 195 in .venv-ml py3.12)
 
 scripts/
-  make_golden.py   # regenerate golden fixtures (intentional spec changes only)
+  make_golden.py / make_golden_subset.py   # regenerate golden fixtures
+  run_evaluation.py / run_transfer.py      # evaluation drivers (donor split / row matrix)
+  lock_dataset.py / fetch_dataset.py        # data provenance + checksum locking
+  parse_antibody_panel.py / verify_suspension.py / calibrate_mps.py / ingest.py
 
-main.nf            # Nextflow pipeline entry point
-modules.nf         # Nextflow process definitions
-nextflow.config    # resource profiles, tracing
+main.nf / modules.nf / nextflow.config    # Nextflow pipeline (skeleton — see note below)
+data/manifests/datasets.lock.yaml          # reproducibility source of truth (committed)
+docs/                                      # AI_USAGE.md, DATA.md, WRITUP.md, FINETUNE_PLAN.md
+.github/workflows/ci.yml                    # pytest matrix (py3.9 ubuntu-24.04 / py3.11)
 ```
 
 ## Evaluation protocol
 
 - **Splits:** donor-grouped (no donor leakage) + leave-one-study-out (no batch leakage). See `src/scseqfm/splits.py`.
 - **Metrics:** macro-F1, rare-type recall (support ≤ 50), expected calibration error, Brier score. See `src/scseqfm/metrics.py`.
-- **Baselines:** scVI/totalVI latent + logistic regression; CellTypist marker classifier.
-- **Foundation models:** Geneformer zero-shot + light fine-tune; scGPT zero-shot (if macOS-installable).
+- **Baselines (implemented):** scVI/totalVI latent + logistic regression (`src/scseqfm/models/vi.py`); GMM protein gating (`src/scseqfm/gating.py`). CellTypist marker classifier is planned, not yet implemented.
+- **Foundation models (planned):** Geneformer zero-shot + light fine-tune; scGPT zero-shot. Not yet implemented — see `docs/FINETUNE_PLAN.md`.
 - **Harmonization:** all datasets mapped to Ensembl IDs via one table; shared gene space reported; key immunology markers audited for dropout.
 
 ## CI

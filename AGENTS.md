@@ -11,54 +11,63 @@ embeddings recover, compared with totalVI using both modalities. Headline
 reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
 (results/limits/figure first) and `docs/WRITUP.md` (one-page write-up).
 
-## Current state — session checkpoint (2026-12-11)
+## Current state — session checkpoint (2026-12-12)
 
 Rewrite this block **in place** as phases complete (it is the fast path for a
 resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRITUP.md`).
 
-- **Done & pushed (main):** fine-tuning plan v1; P0; P1a (`VIAdapter.pretrain/
-  finetune/embed`, `32f99f1`); P1b: `src/scseqfm/label_maps.py` + tests,
-  cross-corpus golden fixtures (`tests/golden/cellxgene_{eryilmaz,
-  indonesia}_subset_ci.h5ad` + selection CSVs) + `tests/test_cross_subset.py`,
-  `scripts/run_transfer.py` (the full row-matrix driver: Balanced config
-  defaults, dry-run, resumable crash-safe JSON, per-seed R10 refs).
-- **In working tree (uncommitted, 2026-12-11):** (a) transfer-driver vocabulary
-  fix — `MODALITY_OF` maps the driver's "scvi"/"totalvi" row vocabulary into the
-  adapter's "rna"/"multimodal" contract at all 5 construction sites, pinned by
-  `tests/test_transfer_driver.py` (2 tests, run in the 3.9 CI venv; the smoke
-  crash the user surfaced); (b) **totalVI batch-invariance (assistant decision,
-  user-confirmed)** —
-  `VIAdapter.pretrain` forces `batch_key=None` for `modality="multimodal"`, so
-  the totalVI latent never consumes donor batch codes (matches scVI's
-  `encode_covariates=False`; avoids the one-hot `num_classes` wall on the
-  harness's held-out test donors). Pinned by
-  `test_totalvi_z_is_batch_invariant` + `test_totalvi_embed_held_out_test_donors`;
-  (c) **evaluate label-space fix (assistant decision, user-approved)** —
-  `evaluate_classifier` encoded test labels in the wrong space (test-only →
-  codes 0..K-1 vs the classifier's train columns), crashing `brier_score` and
-  silently misaligning F1/rare-recall/ECE whenever the test label set differed
-  from train. Fix: truth encoded in `clf.classes` space; test-only classes get
-  sentinel code `n_classes` and count as guaranteed misses (abstention-as-error).
-  Pinned by `tests/test_evaluate_classifier.py` (4 tests) + updated
-  `tests/test_metrics.py` brier tests. Headline 0.827/0.924 unchanged;
-  (d) **R10 strict-reference crash fix (assistant, 2026-12-11)** — R10 built
-  its training-donor subset with `merged[keep.to_numpy()]`, but `np.isin` on a
-  pandas Series returns a raw ndarray (no `.to_numpy()`), so the first
-  strict-reference row would have raised `AttributeError` ~3 h into the overnight
-  run; fixed to `merged[keep]` (anndata accepts a raw bool mask). Full 14-row
-  matrix validated via `--dry-run`. Documented in AI_USAGE + WRITUP.
-  Headline unchanged. Suites green: `.venv` 162 passed/2 skipped; `.venv-ml`
+- **Done & pushed (origin/main @ `38eaeb3`):** fine-tuning plan v1; P0; P1a
+  (`VIAdapter.pretrain/finetune/embed`, `32f99f1`); P1b (`label_maps.py` +
+  tests, cross-corpus golden fixtures + `tests/test_cross_subset.py`, the
+  `run_transfer.py` row-matrix driver); **totalVI batch-invariance** (assistant
+  decision, user-confirmed: `VIAdapter.pretrain` forces `batch_key=None` for
+  `modality="multimodal"` so the latent never consumes donor batch codes — the
+  scVI-vs-totalVI gap isolates the modality effect) + **transfer-driver
+  vocabulary fix** (`MODALITY_OF` maps the driver's "scvi"/"totalvi" row
+  vocabulary into the adapter's "rna"/"multimodal" contract at all 5 sites,
+  pinned by `tests/test_transfer_driver.py`).
+- **Done, committed, NOT yet pushed (commit `445fbc4`; main ahead 2 of
+  origin/main after the 2026-12-12 commit below):** **evaluate
+  label-space fix** (assistant decision, user-approved: `evaluate_classifier`
+  encoded test labels in the wrong space — test-only → codes 0..K-1 vs the
+  classifier's train columns — crashing `brier_score` and silently misaligning
+  F1/rare-recall/ECE; now truth is encoded in `clf.classes` space and test-only
+  classes get sentinel code `n_classes` = guaranteed misses, pinned by
+  `tests/test_evaluate_classifier.py`) + **R10 strict-reference crash fix**
+  (`merged[keep.to_numpy()]` → `merged[keep]`; `np.isin` on a pandas Series
+  returns a raw ndarray with no `.to_numpy()`; would have raised `AttributeError`
+  ~3 h into the overnight run). Headline 0.827/0.924 unchanged by both.
+- **Overnight transfer run COMPLETE + transcribed (P5 done, 2026-12-11):**
+  `results/transfer.json` clean (0 anomalies) after `scripts/fix_stale_seeds.py`
+  pruned the stale smoke-run seed (a resumable state file keyed only by seed is
+  vulnerable to slice-mixed contamination — see WRITUP failure cases). Anchors
+  recovered: R0a scVI-from-scratch **0.8244 ± 0.0230**, R0b totalVI-from-scratch
+  **0.9264 ± 0.0246** (match the 0.827/0.924 headline). `scripts/transcribe_
+  transfer.py` → `docs/TRANSFER_RESULTS.md`; the WRITUP "Cross-study transfer"
+  section carries the R0a–R12 row table + the mechanical §11 criteria verdicts.
+  Headline mechanical result: **Q1 = "no"** — no scVI golden variant clears the
+  +2.0 pt floor over R0a (the §11 pre-registered negative result stands);
+  gap-closure −17.2%. Suites green (re-verified 2026-12-11): `.venv` 162
+  passed/2 skipped; `.venv-ml` 195 passed.
+- **Done, committed (2026-12-12 session), NOT yet pushed (main ahead 2 of
+  origin/main):** the two P5 tools (`scripts/transcribe_transfer.py`,
+  `scripts/fix_stale_seeds.py`), `docs/TRANSFER_RESULTS.md`, the
+  WRITUP/AI_USAGE/README updates, the `VIAdapter.fit` accelerator fix
+  (`accelerator="auto"` → `self.device`; Lightning downgrades "auto" to CPU on
+  macOS, so from-scratch rows R0a–R5 logged `device=cpu` while R6+ used MPS —
+  an honest mixed-device record, see WRITUP "Resolved: `VIAdapter.fit` passed
+  `accelerator=\"auto\"`"), the `modules.nf` harmonize `import sys` fix, and
+  the FINETUNE_PLAN §11 / checkpoint phase-status updates. Suites re-verified
+  green pre-commit (2026-12-12): `.venv` 162 passed/2 skipped; `.venv-ml`
   195 passed.
 - **Execution is user-launched, NOT from the AI coding session** (memory
-  separation, user decision 2026-12-11): the overnight MPS run
-  (`./.venv-ml/bin/python scripts/run_transfer.py --rows all --seeds 5 --device
-  mps`, ~4.0 h) is run in a separate terminal; its outputs (`results/*.json`,
-  `models/refs/`) are gitignored.
-- **Next after the run completes (P5):** transcribe `results/transfer.json`
-  into WRITUP "Cross-study transfer — fine-tuning results" (row table vs the
-  0.827/0.924 anchors; plan §10 pre-registered criteria; negative results are
-  results), README pointer, AI_USAGE entry; then resume the superseded
-  repo-audit thread (README staleness, main.nf/ci.yml drift).
+  separation, user decision 2026-12-11): heavy runs are launched by the user in
+  a separate terminal; outputs (`results/*.json`, `models/refs/`) are gitignored.
+  The 2026-12-11 overnight MPS run followed this and is complete.
+- **Next:** (1) researcher writes the Q1–Q5 narrative (the WRITUP "Cross-study
+  transfer" section has the placeholder); (2) remaining repo-audit items
+  (main.nf/ci.yml drift; the README staleness is fixed in the 2026-12-12
+  commit); (3) push to origin (main ahead 2 — user decision).
 - **Do not re-derive:** F1 ≡ F0 (plan §4.2/Appendix A; the harness records the
   real-data max diff per R2/R8); scvi-tools 1.5.3 transfer-API semantics
   (`vi.py` docstring + `tests/test_models_vi_transfer.py`); **totalVI is
@@ -240,7 +249,7 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
 ## Common commands
 
 ```bash
-pytest tests/ -q                                  # full suite (155 tests)
+pytest tests/ -q                                  # full suite (162 tests)
 ./.venv/bin/python scripts/make_golden.py          # regenerate synthetic fixtures (intentional spec changes only)
 ./.venv/bin/python scripts/make_golden_subset.py   # regenerate the real-data golden subset (needs data/curated)
 ./.venv/bin/python scripts/lock_dataset.py --dataset <name> --path <file>   # lock a downloaded dataset

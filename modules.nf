@@ -117,6 +117,7 @@ process harmonize {
     script:
     """
     #!/usr/bin/env python3
+    import sys
     import numpy as np
     import pandas as pd
     from scseqfm.harmonize import GeneMapping, harmonize_matrix, shared_gene_space, marker_report

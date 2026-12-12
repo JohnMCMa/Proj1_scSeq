@@ -1,8 +1,10 @@
 # Fine-tuning (transfer-learning) plan — scVI & totalVI baselines
 
-**Status:** plan (v1, 2026-12-10). Implementation spec: §8. Results will land in a new
-`docs/WRITUP.md` section when phases 2–5 complete (per project convention, `results/`
-is gitignored; numbers are transcribed into the write-up).
+**Status:** phases 0–4 DONE (2026-12-11); P5 mechanically DONE 2026-12-11 — the full
+14-row matrix is transcribed (`docs/TRANSFER_RESULTS.md` + the WRITUP "Cross-study
+transfer" section); the Q1–Q5 narrative is the researcher's pending judgement.
+Implementation spec: §8; phase log: §11. (Per project convention, `results/` is
+gitignored; numbers are transcribed into the write-up.)
 
 Complements `docs/WRITUP.md` ("Cross-study transfer — locked datasets"): that section
 fixed the *protocol* (gene-space harmonization, label transfer, splits, metrics); this
@@ -427,15 +429,22 @@ catch-all cannot hide a transfer effect.
   committed (`tests/golden/cellxgene_{eryilmaz,indonesia}_subset_ci.h5ad` +
   selection CSVs, via `make_golden_subset.py --build cross`); `VIAdapter`
   transfer API; `scripts/run_transfer.py` driver.
-- **P2/P3 (one overnight MPS run, user-launched):** `run_transfer.py --rows all
-  --seeds 5 --device mps` — references first (scVI G1/G3, totalVI all-Hao,
-  then per-seed strict totalVI refs as R10 needs them), rows R0a–R12 in plan
-  order; `results/transfer.json` written incrementally (crash-safe; re-run the
-  same command to resume).
+- **P2/P3 — DONE 2026-12-11 (one overnight MPS run, user-launched):**
+  `run_transfer.py --rows all --seeds 5 --device mps` — references first
+  (scVI G1/G3, totalVI all-Hao, then per-seed strict totalVI refs as R10 needs
+  them), rows R0a–R12 in plan order; `results/transfer.json` written
+  incrementally (crash-safe). Post-run: `scripts/fix_stale_seeds.py` pruned the
+  stale smoke-run seed (slice-mixed contamination — WRITUP failure cases); the
+  clean file's anchors recover the headline (R0a 0.8244 ± 0.0230, R0b 0.9264 ±
+  0.0246, 5 seeds each). Matrix transcribed → `docs/TRANSFER_RESULTS.md`.
 - **P4 (folded into P1b — DONE 2026-12-11):** cross-corpus golden fixtures
-  committed (above); rows R11–R12 run within the P2/P3 overnight run.
-- **P5:** WRITUP §"Cross-study transfer — fine-tuning results" (full row table +
-  answers to Q1–Q5); `docs/AI_USAGE.md` entry; README pointer; commit code + fixtures.
+  committed (above); rows R11–R12 ran within the completed P2/P3 run.
+- **P5 — mechanically DONE 2026-12-11; Q1–Q5 narrative PENDING (researcher):**
+  `scripts/transcribe_transfer.py` → `docs/TRANSFER_RESULTS.md` (row table +
+  criteria verdicts); the WRITUP "Cross-study transfer" section carries the
+  R0a–R12 table + mechanical verdicts (Q1 = "no"); `docs/AI_USAGE.md` entries +
+  README pointer done. Remaining: the researcher's Q1–Q5 narrative (WRITUP
+  placeholder), then push.
 - **P2/P3 precondition VALIDATED (2026-12-11, commit `b211bb2`):** the full
   14-row matrix passed `run_transfer.py --rows all --seeds 5 --device mps
   --dry-run` end-to-end — all seven inputs present with correct shapes; G1 rows
@@ -457,6 +466,14 @@ catch-all cannot hide a transfer effect.
 3. The gap-closure fraction (Q2) is reported as
    (best variant − 0.827) / (0.924 − 0.827).
 4. totalVI in-Hao pretrain (R8–R10) is judged against R0b the same way.
+
+**Verdicts (rendered mechanically 2026-12-11 from the clean `results/transfer.json`
+via `scripts/transcribe_transfer.py`; goalposts did not move):** criterion 1/2 →
+Q1 = **"no"** (no scVI golden variant clears +2.0 pt over the 0.827 anchor; best
+R5 f2 = 0.8103, −1.7 pt); criterion 3 → gap-closure **−17.2%**; criterion 4 →
+R9 (f2) = 0.9359 vs the 0.924 anchor (+1.2 pt). Full tables:
+`docs/TRANSFER_RESULTS.md`; the Q1–Q5 narrative is the researcher's pending
+judgement (WRITUP placeholder).
 
 ---
 
