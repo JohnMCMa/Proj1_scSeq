@@ -120,7 +120,21 @@ falls below the R0a anchor, so **no variant clears the +2.0 pt floor** — the
 **−17.2%**. totalVI in-Hao pretrain: R9 (f2) = 0.9359 sits +1.2 pt above the
 0.924 anchor.
 
-> **Q1–Q5 narrative (researcher to write):** the scientific interpretation of the
+**The five questions** (per `docs/FINETUNE_PLAN.md` §1 — the narrative is the
+researcher's pending judgement):
+
+- **Q1** — Does pretraining scVI on a large external RNA-only corpus improve
+  recovery of Hao's protein-defined structure (same task gene space, same split,
+  same metrics)?
+- **Q2** — How much of the +9.7-pt protein gap can RNA pretraining close?
+- **Q3** — Does corpus chemistry matter (Eryilmaz 3'-like vs Indonesia 5')?
+- **Q4** — For totalVI (no external ADT exists anywhere): does in-Hao scale
+  pretraining (all 161,764 cells) beat from-scratch training on the 2,001-cell
+  subset?
+- **Q5** — Cross-corpus: does immune structure transfer Eryilmaz ↔ Indonesia
+  (the "leave-one-study-out" promise)?
+
+> **Narrative (researcher to write):** the scientific interpretation of the
 > table above — negative results as results, the 5'-chemistry ablation (R5), the
 > cross-corpus transfer rows (R11/R12), and the totalVI in-Hao pretrain (R8–R10)
 > — is the researcher's judgment per `docs/AI_USAGE.md`.
