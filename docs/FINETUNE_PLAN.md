@@ -436,6 +436,16 @@ catch-all cannot hide a transfer effect.
   committed (above); rows R11–R12 run within the P2/P3 overnight run.
 - **P5:** WRITUP §"Cross-study transfer — fine-tuning results" (full row table +
   answers to Q1–Q5); `docs/AI_USAGE.md` entry; README pointer; commit code + fixtures.
+- **P2/P3 precondition VALIDATED (2026-12-11, commit `b211bb2`):** the full
+  14-row matrix passed `run_transfer.py --rows all --seeds 5 --device mps
+  --dry-run` end-to-end — all seven inputs present with correct shapes; G1 rows
+  100% overlap; R6/R7 the documented ~56% ref-overlap + ~15.4–15.8k zero-pad;
+  R11/R12 cross-transfer overlaps correct ("dry run OK — safe to launch"). Fixed
+  a latent R10 crash en route (`merged[keep.to_numpy()]` → `merged[keep]`;
+  `np.isin` on a pandas Series returns a raw ndarray with no `.to_numpy()`) — it
+  would have raised `AttributeError` ~3 h into the overnight run and no test
+  caught it. Suites green: `.venv` 162 passed/2 skipped, `.venv-ml` 195 passed.
+  **The run is user-launched (memory separation, AGENTS.md); nothing here runs it.**
 
 **Pre-registered (before P2 runs; the goalposts do not move after):**
 

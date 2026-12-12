@@ -80,13 +80,33 @@ class LogRegClassifier:
 
 
 def evaluate_classifier(y_true: np.ndarray, y_prob: np.ndarray,
-                       rare_max_support: int = 50) -> dict:
-    """Compute the metric set for one model on one split."""
-    y_true_codes, classes = _encode_labels(y_true)
+                       rare_max_support: int = 50, classes=None) -> dict:
+    """Compute the metric set for one model on one split.
+
+    ``classes`` is the classifier's sorted training-label list (``clf.classes``);
+    ``y_prob``'s columns correspond to it in that order. Truth labels are encoded
+    in that space so the truth codes align with the predicted-probability columns.
+    Test-only labels (a cell type absent from ALL training donors — the model
+    structurally cannot predict it, there is no output column for it) receive the
+    sentinel code ``n_classes`` and are counted as guaranteed misses in every
+    metric (macro-F1 F1=0, rare-type recall 0, ECE treats them as misclassified,
+    Brier p_correct=0 → worst case). This is the project's abstention-as-error
+    convention applied to evaluation (decision 2026-12-11).
+
+    If ``classes`` is None the eval set is encoded in isolation (legacy path);
+    that is only correct when the eval label set equals the training label set,
+    so callers should always pass ``clf.classes``.
+    """
+    n_classes = y_prob.shape[1]
+    if classes is None:
+        y_true_codes, classes = _encode_labels(y_true)
+    else:
+        idx = {str(c): i for i, c in enumerate(classes)}
+        # unknown-to-the-classifier labels -> sentinel n_classes (guaranteed miss)
+        y_true_codes = np.array([idx.get(str(v), n_classes) for v in y_true],
+                                dtype=int)
     # align predicted class order to truth class order
     pred_codes = y_prob.argmax(axis=1)
-    # map predicted class index -> truth class index via the classifier's classes
-    # (caller passes y_prob whose columns correspond to sorted classes)
     macro = macro_f1(y_true_codes, pred_codes)
     rare = rare_type_recall(y_true_codes, pred_codes, max_support=rare_max_support)
     ece = expected_calibration_error(y_true_codes, y_prob)
@@ -126,7 +146,7 @@ def run_model(name: str, embedder: Callable, y_true: np.ndarray,
         y_prob = clf.predict_proba(latent[test_idx])
         runtimes.append(time.time() - t0)
 
-        m = evaluate_classifier(y_true[test_idx], y_prob)
+        m = evaluate_classifier(y_true[test_idx], y_prob, classes=clf.classes)
         f1s.append(m["macro_f1"]); rares.append(m["rare_type_recall"])
         eces.append(m["ece"]); briers.append(m["brier"])
         n_train, n_test = int(split.n_train), int(split.n_test)

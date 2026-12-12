@@ -93,7 +93,62 @@ fine-tuning results exist yet.
 
 ## Failure cases
 
-> **TODO: document what went wrong.** e.g.,
+### Resolved (2026-12-11): `evaluate_classifier` encoded test labels in the wrong space — silent metric corruption + crash
+
+`scripts/run_evaluation.py::evaluate_classifier` encoded the **test** label
+vector in isolation (`_encode_labels` → dense codes 0..K-1, K = unique test
+classes) while the predicted-probability columns live in the **train** class
+space (`clf.classes`). The two code spaces only coincide when the test label
+set equals the train label set. A small donor-split test set routinely violates
+that (a cell type absent from every train donor has no output column), so the
+mismatch fired on the first transfer row:
+
+- `brier_score`'s dense-encoding guard raised
+  `ValueError: truth codes must be 0..n_classes-1` and killed the driver
+  mid-row-matrix (the smoke run died on R0a, the first fine-tune row); and
+- `macro_f1` / `rare_type_recall` / `expected_calibration_error` compared
+  misaligned code spaces, which would have emitted **silently wrong** numbers
+  had the Brier guard not crashed first.
+
+**Fix (decision 2026-12-11):** `evaluate_classifier` now takes `classes`
+(the classifier's sorted training-label list) and encodes truth in that space.
+Test-only labels — a cell type the model structurally cannot predict — receive
+the sentinel code `n_classes` and are counted as **guaranteed misses** in every
+metric (F1=0, rare-recall 0, ECE misclassified, Brier p_correct=0 → worst
+case). This is the project's abstention-as-error convention (AGENTS.md §0)
+applied to evaluation: an unrepresentable class is a miss, never silently
+dropped. `brier_score` no longer raises on out-of-range truth codes (they are
+misses by definition). Pinned by `tests/test_evaluate_classifier.py` (4 tests)
+and the updated `tests/test_metrics.py` brier tests. The headline 0.827 / 0.924
+numbers are **unchanged** (the golden-subset test label set equals the train set,
+so the legacy path already aligned there); the fix only affects the transfer
+driver's small donor-split test sets.
+
+### Resolved (2026-12-11): R10 strict-reference builder crashed on `ndarray.to_numpy()`
+
+`scripts/run_transfer.py`'s R10 row (totalVI, per-seed **strict** reference:
+retrain totalVI on the training donors only, then `load_query_data` the golden
+query) built the training-donor subset with `merged[keep.to_numpy()]`. But
+`keep = ~np.isin(merged.obs["donor_id"].astype(str), test_donors)` — and
+`np.isin` on a pandas Series returns a raw **numpy bool array**, which has no
+`.to_numpy()` method. The row therefore raised `AttributeError` the moment it
+ran. This was a **latent crash no test caught**: the user's `--rows all` smoke
+had stopped before R10 (the first strict-reference row), and no unit test
+exercises that path with real data. It would have killed the overnight run at
+R10 — roughly two-thirds of the way through (~3 h in).
+
+**Fix:** index with the boolean mask directly — `merged[keep]` (anndata accepts
+a raw ndarray bool mask for row indexing; verified `(2, 3)` on a toy AnnData).
+After the fix the **full 14-row matrix validated end-to-end** via `--dry-run`:
+all seven inputs present with correct shapes, G1 rows at 100% overlap, R6/R7 at
+the documented ~56% ref-overlap + ~15.4–15.8k zero-pad, R11/R12 cross-transfer
+overlaps correct — "dry run OK — safe to launch the real run." Both suites
+re-green: `.venv` 162 passed/2 skipped, `.venv-ml` 195 passed. Lesson: a
+resumable driver that has never reached a row is not a validated row; validate
+the whole matrix with `--dry-run` before launching the real run.
+
+### Open (genuine, not yet resolved)
+
 > - Geneformer tokenization requires rank-encoded inputs; raw counts must be converted before embedding.
 > - hg19 → GRCh38 harmonization dropped N genes; key markers [list] survived / were lost.
 > - totalVI training on Mac MPS is slow; consider CPU or cloud GPU for full training.

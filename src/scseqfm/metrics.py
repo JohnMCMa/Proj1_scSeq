@@ -142,6 +142,17 @@ def brier_score(y_true: Sequence, y_prob: np.ndarray) -> float:
 
     ``Brier = mean( (p_correct - 1)^2 )`` where ``p_correct`` is the predicted
     probability assigned to the true class. Lower is better.
+
+    ``y_true`` holds integer class codes. Codes in ``0..n_classes-1`` index
+    ``y_prob``'s columns. Codes OUTSIDE that range denote classes the model
+    cannot predict (no output column exists — e.g. a cell type absent from every
+    training donor); those samples contribute ``p_correct = 0``, i.e. the
+    worst-case ``(p_correct - 1)^2 = 1.0``. This is the project's
+    abstention-as-error convention applied to evaluation (decision 2026-12-11):
+    a class the model structurally cannot represent is counted as a guaranteed
+    miss, never silently dropped. The previous guard required the truth codes to
+    be exactly ``0..n_classes-1`` (dense), which wrongly rejected a legitimate
+    donor split whose test set lacked a training class.
     """
     y_true = _as_labels(y_true)
     y_prob = np.asarray(y_prob, dtype=np.float64)
@@ -152,11 +163,9 @@ def brier_score(y_true: Sequence, y_prob: np.ndarray) -> float:
 
     # gather the probability assigned to the true class for each sample
     n_classes = y_prob.shape[1]
-    # map true labels to column indices assuming labels are 0..n_classes-1
-    if not np.array_equal(np.unique(y_true), np.arange(n_classes)):
-        raise ValueError(
-            "brier_score assumes y_true labels are 0..n_classes-1; "
-            "encode labels before calling"
-        )
-    p_correct = y_prob[np.arange(len(y_true)), y_true.astype(int)]
+    codes = y_true.astype(int)
+    in_range = (codes >= 0) & (codes < n_classes)
+    p_correct = np.zeros(len(codes), dtype=np.float64)
+    if in_range.any():
+        p_correct[in_range] = y_prob[np.arange(len(codes))[in_range], codes[in_range]]
     return float(np.mean((p_correct - 1.0) ** 2))

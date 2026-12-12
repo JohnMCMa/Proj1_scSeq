@@ -32,8 +32,23 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   the totalVI latent never consumes donor batch codes (matches scVI's
   `encode_covariates=False`; avoids the one-hot `num_classes` wall on the
   harness's held-out test donors). Pinned by
-  `test_totalvi_z_is_batch_invariant` + `test_totalvi_embed_held_out_test_donors`.
-  Suites green: `.venv` 157 passed/2 skipped; `.venv-ml` 190 passed.
+  `test_totalvi_z_is_batch_invariant` + `test_totalvi_embed_held_out_test_donors`;
+  (c) **evaluate label-space fix (assistant decision, user-approved)** —
+  `evaluate_classifier` encoded test labels in the wrong space (test-only →
+  codes 0..K-1 vs the classifier's train columns), crashing `brier_score` and
+  silently misaligning F1/rare-recall/ECE whenever the test label set differed
+  from train. Fix: truth encoded in `clf.classes` space; test-only classes get
+  sentinel code `n_classes` and count as guaranteed misses (abstention-as-error).
+  Pinned by `tests/test_evaluate_classifier.py` (4 tests) + updated
+  `tests/test_metrics.py` brier tests. Headline 0.827/0.924 unchanged;
+  (d) **R10 strict-reference crash fix (assistant, 2026-12-11)** — R10 built
+  its training-donor subset with `merged[keep.to_numpy()]`, but `np.isin` on a
+  pandas Series returns a raw ndarray (no `.to_numpy()`), so the first
+  strict-reference row would have raised `AttributeError` ~3 h into the overnight
+  run; fixed to `merged[keep]` (anndata accepts a raw bool mask). Full 14-row
+  matrix validated via `--dry-run`. Documented in AI_USAGE + WRITUP.
+  Headline unchanged. Suites green: `.venv` 162 passed/2 skipped; `.venv-ml`
+  195 passed.
 - **Execution is user-launched, NOT from the AI coding session** (memory
   separation, user decision 2026-12-11): the overnight MPS run
   (`./.venv-ml/bin/python scripts/run_transfer.py --rows all --seeds 5 --device

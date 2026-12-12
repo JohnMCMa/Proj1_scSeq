@@ -107,6 +107,21 @@ class TestCalibration:
         theirs = brier_score_loss(binary, p0)
         assert ours == pytest.approx(theirs, abs=1e-9)
 
-    def test_brier_requires_sequential_labels(self):
-        with pytest.raises(ValueError, match="0..n_classes-1"):
-            brier_score(np.array([5, 6]), np.array([[0.5, 0.5], [0.5, 0.5]]))
+    def test_brier_out_of_range_labels_count_as_misses(self):
+        # 2026-12-11 contract change: truth codes outside 0..n_classes-1 denote
+        # classes the model cannot predict (no output column). They contribute
+        # p_correct=0 -> worst-case (p-1)^2 = 1.0. The old dense-encoding guard
+        # wrongly rejected a donor split whose test set lacked a training class.
+        b = brier_score(np.array([5, 6]), np.array([[0.5, 0.5], [0.5, 0.5]]))
+        assert b == pytest.approx(1.0)
+
+    def test_brier_partial_label_set_does_not_raise(self):
+        # A test split missing a training class is valid: codes are a subset of
+        # 0..n_classes-1, no raise, only present columns are gathered.
+        y_true = np.array([0, 0, 1])  # class 2 absent from truth
+        y_prob = np.array([[0.8, 0.1, 0.1],
+                           [0.7, 0.2, 0.1],
+                           [0.1, 0.8, 0.1]])
+        b = brier_score(y_true, y_prob)  # must not raise
+        expected = ((0.8 - 1) ** 2 + (0.7 - 1) ** 2 + (0.8 - 1) ** 2) / 3
+        assert b == pytest.approx(expected)

@@ -414,7 +414,9 @@ def ensure_strict_reference(name: str, cfg: RunConfig, state: dict) -> Path:
     test_donors = name[len("totalvi_hao_strict_"):].split("_")
     merged = load_corpus("hao_merged", n_rows=cfg.slice)
     keep = ~np.isin(merged.obs["donor_id"].astype(str), test_donors)
-    sub = merged[keep.to_numpy()].copy()
+    # `keep` is already a numpy bool array (np.isin returns ndarray, not Series);
+    # anndata accepts a raw boolean mask for row indexing — do NOT call .to_numpy().
+    sub = merged[keep].copy()
     epochs = cfg.strict_epochs
     if ref_is_current(path, "totalvi", sub.n_obs, sub.n_vars, epochs, cfg.device):
         log(f"reference {name}: up to date — skipping build")
@@ -542,7 +544,7 @@ def run_row(row: Row, cfg: RunConfig, state: dict, tgt: dict, g1: list,
         clf = LogRegClassifier(seed=seed)
         clf.fit(latent_train, y[train_idx])
         y_prob = clf.predict_proba(latent_test)
-        m = evaluate_classifier(y[test_idx], y_prob)
+        m = evaluate_classifier(y[test_idx], y_prob, classes=clf.classes)
         rec["seeds"].append({
             "seed": seed,
             "n_train": int(len(train_idx)), "n_test": int(len(test_idx)),
