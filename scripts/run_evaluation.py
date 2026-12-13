@@ -26,6 +26,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import sys
 import time
@@ -197,6 +198,9 @@ def main():
     ap.add_argument("--test-fraction", type=float, default=0.2)
     ap.add_argument("--seeds", type=int, default=1,
                     help="number of donor-split seeds (project seed + offsets) for mean±std")
+    ap.add_argument("--device", default="cpu",
+                    help="torch device for the model rows ('cpu' default for "
+                         "determinism; 'mps' on Apple Silicon)")
     args = ap.parse_args()
 
     parts = load_h5ad_parts(Path(args.h5ad))
@@ -211,7 +215,8 @@ def main():
     # --- scVI (RNA-only) ---
     from scseqfm.models.vi import VIAdapter
     rna = parts["rna"]
-    scvi_embed = lambda: VIAdapter(modality="rna", n_latent=10, seed=SEED).fit(rna).embed()  # noqa: E731
+    scvi_embed = lambda: VIAdapter(modality="rna", n_latent=10, seed=SEED,  # noqa: E731
+                                   device=args.device).fit(rna).embed()
     results.append(run_model("scVI latent + LogReg", scvi_embed, y_true, donor_ids,
                              test_fraction=args.test_fraction, n_seeds=args.seeds))
     print("scVI:", results[-1])
@@ -219,10 +224,23 @@ def main():
     # --- totalVI (RNA+ADT) ---
     if parts["adt"] is not None:
         adt = parts["adt"]
-        tvi_embed = lambda: VIAdapter(modality="multimodal", n_latent=10, seed=SEED).fit(rna, adt=adt).embed()  # noqa: E731
+        tvi_embed = lambda: VIAdapter(modality="multimodal", n_latent=10, seed=SEED,  # noqa: E731
+                                      device=args.device).fit(rna, adt=adt).embed()
         results.append(run_model("totalVI latent + LogReg", tvi_embed, y_true, donor_ids,
                                  test_fraction=args.test_fraction, n_seeds=args.seeds))
         print("totalVI:", results[-1])
+
+    # --- Geneformer V2 zero-shot embeddings (RNA-only foundation model) ---
+    if importlib.util.find_spec("transformers") is not None:
+        from scseqfm.models.geneformer import GeneformerAdapter
+        gf_embed = lambda: GeneformerAdapter(device=args.device).fit(  # noqa: E731
+            rna, var_names=parts["rna_names"]).embed()
+        results.append(run_model("Geneformer V2 zero-shot + LogReg", gf_embed,
+                                 y_true, donor_ids,
+                                 test_fraction=args.test_fraction, n_seeds=args.seeds))
+        print("Geneformer:", results[-1])
+    else:
+        print("Geneformer row skipped: transformers not installed")
 
     # --- our GMM gating (baseline) ---
     from scseqfm.gating import gate_panel, gate_l1_labels, PREFERRED_CLONES

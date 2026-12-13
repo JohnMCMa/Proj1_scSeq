@@ -28,6 +28,7 @@ torch 2.15.0 / scvi-tools 1.5.3, MPS with fallback).
 | Model | Modality | Macro-F1 | Rare-type recall | ECE | Brier | Runtime |
 |-------|----------|----------|------------------|-----|-------|---------|
 | scVI latent + LogReg | RNA | **0.827 ± 0.023** | 0.769 ± 0.057 | 0.033 ± 0.006 | 0.130 ± 0.018 | 25s |
+| Geneformer V2 zero-shot + LogReg | RNA | 0.818 ± 0.038 | 0.760 ± 0.084 | 0.056 ± 0.011 | 0.131 ± 0.021 | 7s |
 | totalVI latent + LogReg | RNA+ADT | **0.924 ± 0.027** | 0.887 ± 0.047 | 0.035 ± 0.005 | 0.054 ± 0.015 | 85s |
 | GMM gating (L1) | ADT | 0.457 ± 0.000 | 0.000 ± 0.000 | — | — | <1s |
 
@@ -42,6 +43,21 @@ and totalVI's Brier is ~2.4× lower — the ADT channel sharpens posterior mass.
 The gating row scores "unassigned" as misses (rare_type_recall 0.0) per the
 abstention-as-error convention; gating is not donor-split-limited in the
 harness, hence its larger n_test (2,001 vs 436).
+
+**Geneformer V2 zero-shot row (first run 2026-12-13).** The frozen
+Geneformer-V2-104M BERT (`src/scseqfm/models/geneformer.py`) embeds the same
+2,001-cell golden subset on the same 5 seeds / donor splits; LogReg reads the
+mean-pooled last-layer latent. Zero-shot, no training: **0.8183 ± 0.0377**
+macro-F1, rare-type recall 0.7599 ± 0.0835, ECE 0.0559 ± 0.0105, Brier
+0.1313 ± 0.0205; ~7 s/seed on CPU (deterministic; pinned by
+`tests/test_geneformer_adapter.py`, 17 tests). 189/191 task-space genes are
+in the V2 vocabulary; the 2 out are dropped by the official genelist-filter
+semantics (mirrored by the port). Mechanical observations for the researcher:
+the zero-shot transformer lands within ~1 pt of from-scratch scVI (0.818 vs
+0.827) with a comparable rare-type recall (0.760 vs 0.769), at ~7 s vs 25 s;
+its ECE is ~1.7× scVI's (0.056 vs 0.033) while the Brier is similar
+(0.131 vs 0.130). The scientific narrative (what this means for the headline
+question) is the researcher's judgment per `docs/AI_USAGE.md`.
 
 ### Cross-study transfer — locked datasets
 
@@ -264,11 +280,31 @@ slice-mixed contamination — either give smoke runs their own `--out` file, or
 record `slice` per seed and skip seeds recorded under a different slice. The
 transcription tool's mode-based anomaly report is the standing safety net.
 
+### Resolved (2026-12-13): .gitignore traps — the unanchored `models/` rule hid new source; `.venv-ml` leaked into git
+
+Two repo-hygiene bugs found while committing the Geneformer adapter:
+
+1. **The unanchored `models/` ignore rule matched ANY directory named
+   `models`** — including `src/scseqfm/models/`. The rule was meant for the
+   top-level `models/refs/` artifact directory; gitignore patterns without a
+   slash are matched against every path component, so the new
+   `src/scseqfm/models/geneformer.py` was silently invisible to `git status`
+   (the directory was created by an earlier session and every file in it was
+   ignored). Fix: anchor the rule to the repo root (`/models/`). Lesson:
+   anchor artifact-directory ignore rules with a leading slash; an unanchored
+   rule is a repo-wide name filter, not a path.
+2. **`.venv-ml/` was never in `.gitignore`** (only `.venv/` was), and the
+   first `git add -A` after the ML environment was created staged 39 venv
+   files. Fix: `.venv-ml/` added to `.gitignore` + the 39 files removed from
+   the index (`git rm -r --cached`; working tree untouched). Lesson: the
+   two-environment policy (AGENTS §3b) needs BOTH venv directories ignored —
+   a new environment silently leaks without it.
+
 ### Open (genuine, not yet resolved)
 
 Status-tagged 2026-12-12 (the original template list; two items are now addressed by standing policy and are kept below for the record):
 
-> - **Geneformer tokenization requires rank-encoded inputs; raw counts must be converted before embedding.** (pending — foundation-model rows not yet run)
+> - ~~**Geneformer tokenization requires rank-encoded inputs; raw counts must be converted before embedding.**~~ **Addressed (2026-12-13):** deterministic rank-encoding port landed (`src/scseqfm/tokenize.py`, bit-identical to the official tokenizer on the golden fixture); the zero-shot embedding row is run (0.818 ± 0.038, table above). Remaining Geneformer work: the light fine-tune ladder (FINETUNE_PLAN) and scGPT.
 > - **hg19 → GRCh38 harmonization will drop some genes on GSE151511; audit which key markers survive.** (pending — CAR-T stretch not started; the N-gene audit belongs to that work)
 > - **totalVI full-corpus (161,764 cells) training time on MPS is unmeasured.** The 2,001-cell from-scratch run took 124 s (R0b); Q4's in-Hao pretrain is the real test. Consider CPU/cloud GPU if the extrapolation is unacceptable. (partially addressed — P0 calibration done 2026-12-10)
 > - ~~Rare-cell-type recall is sensitive to split seed; report mean ± std over 5 seeds.~~ **Addressed:** every results table now reports 5-seed mean ± std (seed policy; `scripts/run_evaluation.py --seeds 5`, `run_transfer.py --seeds 5`).
@@ -611,6 +647,6 @@ All DOIs verified against Crossref / Europe PMC / NCBI eutils on 2026-12-12.
 **Methods / software**
 
 5. Gayoso A, Lopez R, Xing G, et al. A Python library for probabilistic analysis of single-cell omics data. *Nat Biotechnol* 40(2):163-166 (2022). doi:10.1038/s41587-021-01206-w. — **scvi-tools** (v1.5.3 used here; scVI + totalVI).
-6. Theodoris CV, Xiao L, Chopra A, et al. Transfer learning enables predictions in network biology. *Nature* 618(7965):616-624 (2023). doi:10.1038/s41586-023-06139-9. — **Geneformer** (planned zero-shot baseline; not yet run).
+6. Theodoris CV, Xiao L, Chopra A, et al. Transfer learning enables predictions in network biology. *Nature* 618(7965):616-624 (2023). doi:10.1038/s41586-023-06139-9. — **Geneformer** (V2-104M zero-shot row run 2026-12-13; tokenizer ported deterministically — see §"Geneformer V2-104M tokenizer").
 7. Cui H, Wang C, Maan H, Pang K, Luo F, Duan N, Wang B. scGPT: toward building a foundation model for single-cell multi-omics using generative AI. *Nat Methods* 21(8):1470-1480 (2024). doi:10.1038/s41592-024-02201-0. — **scGPT** (planned baseline; not yet run).
 8. Domínguez Conde C, Xu C, Jarvis LB, et al. Cross-tissue immune cell analysis reveals tissue-specific features in humans. *Science* 376(6594):eabl5197 (2022). doi:10.1126/science.abl5197. — **CellTypist** (planned baseline; not yet run).

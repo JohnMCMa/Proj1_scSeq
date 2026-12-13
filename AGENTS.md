@@ -71,10 +71,11 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   path is `scripts/run_evaluation.py` + `scripts/run_transfer.py`; ci.yml is
   correct as-is (the empty `ml` extra is intentional: scvi-tools requires
   Python ≥3.12, CI runs 3.9/3.11). All committed work pushed to origin
-  (2026-12-12, user decision). (2) Geneformer embedding row: the tokenizer
-  port is ready + fixture-pinned; the embedding step needs the V2-104M model
-  weights (user decision on fetch) + torch in `.venv-ml` (GPU/MPS memory
-  budget). (3) CAR-T stretch (GSE151511 ingest + donor/response mapping).
+  (2026-12-12, user decision). (2) ~~Geneformer embedding row~~ **Done
+  2026-12-13** (zero-shot row run + committed; 0.818 ± 0.038 in WRITUP);
+  remaining foundation-model work: the Geneformer light fine-tune ladder +
+  scGPT zero-shot. (3) CAR-T stretch (GSE151511 ingest + donor/response
+  mapping).
 - **Done (2026-12-12, assistant session):** WRITUP Citation section completed —
   all 8 citations verified against Crossref/Europe PMC/NCBI eutils (Hao 2021
   *Cell* 184(13):3573-3587.e29; Eryilmaz 2026 *JCI Insight* 11(4); Fachrul 2026
@@ -103,6 +104,23 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   Ensembl IDs. 189/191 RNA genes of the Hao golden subset are in the V2
   vocabulary (2 out: ENSG00000211898/99). Suites green: `.venv` 170
   passed/2 skipped; `.venv-ml` 203 passed.
+- **Done (2026-12-13, assistant session): Geneformer V2-104M zero-shot
+  embedding row** — `src/scseqfm/models/geneformer.py`
+  (`GeneformerAdapter`: frozen BERT via transformers, eval mode, **no
+  training**, mean-pooled last-layer latent, deterministic on CPU; 1:1
+  alignment guard raises if official tokenization drops empty cells instead
+  of silently shifting harness rows; `vocab_coverage`; lazy
+  torch/transformers imports + `DependencyMissing` — same gating pattern as
+  `models/vi.py`), harness row + `--device` flag in
+  `scripts/run_evaluation.py`, `tests/test_geneformer_adapter.py` (17 tests,
+  transformers+torch-gated → run in `.venv-ml`, skip in `.venv`). 5-seed CPU
+  run: **0.8183 ± 0.0377** macro-F1 (rare 0.760 ± 0.084, ECE 0.056 ±
+  0.011, Brier 0.131 ± 0.021, ~7 s/seed) — recorded verbatim in WRITUP;
+  the narrative is the researcher's. **Repo-hygiene fixes:** `.gitignore`
+  `models/` → `/models/` (the unanchored rule was silently hiding everything
+  under `src/scseqfm/models/`), `.venv-ml/` added + the 39 leaked venv files
+  untracked (`git rm -r --cached`; working tree untouched). Suites green:
+  `.venv` 170 passed/3 skipped; `.venv-ml` 220 passed.
 - **Do not re-derive:** F1 ≡ F0 (plan §4.2/Appendix A; the harness records the
   real-data max diff per R2/R8); scvi-tools 1.5.3 transfer-API semantics
   (`vi.py` docstring + `tests/test_models_vi_transfer.py`); **totalVI is
@@ -284,23 +302,24 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
 ## Common commands
 
 ```bash
-pytest tests/ -q                                  # full suite (162 tests)
+pytest tests/ -q                                  # full suite (170 in .venv py3.9; 220 in .venv-ml py3.12)
 ./.venv/bin/python scripts/make_golden.py          # regenerate synthetic fixtures (intentional spec changes only)
 ./.venv/bin/python scripts/make_golden_subset.py   # regenerate the real-data golden subset (needs data/curated)
 ./.venv/bin/python scripts/lock_dataset.py --dataset <name> --path <file>   # lock a downloaded dataset
-./.venv-ml/bin/python scripts/run_transfer.py --rows all --seeds 5 --device mps  # transfer matrix (~4 h; resumable; user-launched — see AGENTS "Current state")
+./.venv-ml/bin/python scripts/run_evaluation.py --seeds 5          # headline evaluation (scVI/totalVI/Geneformer/GMM rows; CPU by default)
+./.venv-ml/bin/python scripts/run_transfer.py --rows all --seeds 5 --device mps  # transfer matrix (~4 h; resumable; COMPLETE — see AGENTS "Current state")
 nextflow run main.nf -resume                       # full pipeline
 ```
 
 ## Repository map
 
 ```
-src/scseqfm/        core.py harmonize.py splits.py metrics.py gating.py data.py config.py models/
+src/scseqfm/        core.py harmonize.py splits.py metrics.py gating.py data.py config.py tokenize.py models/ (vi.py, geneformer.py)
 tests/              pytest suite; tests/golden/ = committed regression fixtures
-scripts/            make_golden.py, lock_dataset.py
+scripts/            make_golden.py, lock_dataset.py, run_evaluation.py, run_transfer.py
 main.nf modules.nf  Nextflow pipeline (ingest → harmonize → embed → evaluate → report)
 data/manifests/     datasets.lock.yaml — reproducibility source of truth (committed)
 data/raw/            downloaded datasets (gitignored)
-docs/               AI_USAGE.md, DATA.md, WRITUP.md
+docs/               AI_USAGE.md, DATA.md, WRITUP.md, FINETUNE_PLAN.md, TRANSFER_RESULTS.md
 .github/workflows/  ci.yml — pytest matrix on every push
 ```

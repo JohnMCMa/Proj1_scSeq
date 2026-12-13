@@ -14,7 +14,7 @@ repo importable and the test suite green on a bare machine, while the full stack
 
 Spec coverage:
   * ``VIAdapter``        — scVI / totalVI latent space + logistic regression
-  * ``GeneformerAdapter``— zero-shot embeddings + light fine-tune
+  * ``GeneformerAdapter``— zero-shot V2-104M embeddings (fine-tune row: future)
   * ``ScGPTAdapter``     — zero-shot embeddings (optional, macOS-installable)
   * ``CellTypistAdapter``— marker-gene classifier baseline
   * ``LogRegAdapter``     — plain logistic regression on any embedding
@@ -93,33 +93,12 @@ from .vi import VIAdapter  # noqa: E402,F401
 # --------------------------------------------------------------------------- #
 # Geneformer
 # --------------------------------------------------------------------------- #
-class GeneformerAdapter(ModelAdapter):
-    """Geneformer zero-shot embeddings + light fine-tune.
-
-    Geneformer operates on rank-encoded gene tokens, not raw counts, so this
-    adapter expects an already rank-converted token tensor (produced by the
-    pipeline's tokenization step). Zero-shot mode uses a pretrained checkpoint;
-    fine-tune mode adds a small classification head trained on the labeled split.
-    """
-
-    def __init__(self, checkpoint: str = "hf", fine_tune: bool = False, **kw):
-        super().__init__(name="geneformer", **kw)
-        self.checkpoint = checkpoint
-        self.fine_tune = fine_tune
-
-    def _check(self):
-        if not (_have("geneformer") or _have("transformers")):
-            raise DependencyMissing(
-                "geneformer / transformers is required for GeneformerAdapter."
-            )
-
-    def fit(self, X, y=None):  # pragma: no cover
-        self._check()
-        raise NotImplementedError("wire Geneformer fine-tune here")
-
-    def embed(self, X):  # pragma: no cover
-        self._check()
-        raise NotImplementedError("wire Geneformer embedding here")
+# The real implementation lives in scseqfm.models.geneformer (transformers
+# backend, frozen V2-104M BERT). Re-exported here so
+# `from scseqfm.models import GeneformerAdapter` works; importing the module
+# does NOT require transformers (the DependencyMissing check fires on
+# fit/embed, not import).
+from .geneformer import GeneformerAdapter  # noqa: E402,F401
 
 
 # --------------------------------------------------------------------------- #

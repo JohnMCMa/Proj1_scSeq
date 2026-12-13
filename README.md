@@ -26,9 +26,11 @@ researcher's — see the WRITUP placeholder.
 
 ## Limitations
 
-- **Headline is RNA-only scVI vs totalVI, not a transformer foundation model.** The current
-  comparison uses scVI (RNA-only VAE) as the "RNA-only embedding" arm; Geneformer/scGPT
-  zero-shot embeddings are planned but not yet implemented (see `docs/FINETUNE_PLAN.md`).
+- **Headline RNA-only arm is scVI; Geneformer zero-shot now has a first row (2026-12-13).**
+  The headline comparison is scVI (RNA-only VAE) vs totalVI; the Geneformer V2-104M
+  zero-shot embedding row (0.818 ± 0.038 macro-F1, 5 seeds) is run and recorded in
+  `docs/WRITUP.md` — the scientific narrative is the researcher's. scGPT zero-shot and the
+  Geneformer light fine-tune remain planned (see `docs/FINETUNE_PLAN.md`).
 - **Cross-study transfer run + transcribed (2026-12-11), but the scVI arm is a negative
   result.** The R0a–R12 row matrix is in [`docs/TRANSFER_RESULTS.md`](docs/TRANSFER_RESULTS.md);
   no scVI fine-tune variant beats its from-scratch anchor (Q1 = "no"). The Q1–Q5 scientific
@@ -50,9 +52,9 @@ researcher's — see the WRITUP placeholder.
 
 ## What this does
 
-Evaluates how much **protein-defined immune cell structure** an **RNA-only embedding** recovers, compared with **totalVI** (which uses both RNA + ADT). The current headline arm is **scVI** (RNA-only VAE) as the "RNA-only embedding"; **Geneformer/scGPT** transformer foundation-model embeddings are planned but not yet implemented (see `docs/FINETUNE_PLAN.md`). Key questions:
+Evaluates how much **protein-defined immune cell structure** an **RNA-only embedding** recovers, compared with **totalVI** (which uses both RNA + ADT). The headline RNA-only arms so far: **scVI** (RNA-only VAE) and **Geneformer V2-104M zero-shot** (first row 2026-12-13); **scGPT** and the Geneformer light fine-tune remain planned (see `docs/FINETUNE_PLAN.md`). Key questions:
 
-1. Can RNA-only embeddings recover CD4/CD8, naive/memory, NK, B-cell labels gated from protein? (scVI now; Geneformer/scGPT planned.)
+1. Can RNA-only embeddings recover CD4/CD8, naive/memory, NK, B-cell labels gated from protein? (scVI + Geneformer zero-shot run; scGPT/fine-tune planned.)
 2. How much better/worse is this vs totalVI's multimodal latent space?
 3. Does the embedding transfer across studies (CELLxGENE → Hao 2021)?
 4. Can embedding-derived cell states in CAR-T products (GSE151511) relate to clinical response?
@@ -109,11 +111,13 @@ src/scseqfm/
   label_maps.py    # cross-corpus label vocabulary mapping
   data.py          # dataset manifest loader + checksum verification
   config.py        # project-wide constants (SEED, POSTERIOR_THRESHOLD)
-  models/vi.py     # SCVI/totalVI adapter (scvi-tools); Geneformer/scGPT planned
+  models/vi.py     # SCVI/totalVI adapter (scvi-tools)
+  models/geneformer.py  # Geneformer V2-104M zero-shot adapter (frozen BERT); scGPT planned
+  tokenize.py       # deterministic port of the official Geneformer tokenizer (rank encoding)
 
 tests/
   golden/          # committed regression fixtures (synthetic + real-data subset)
-  test_*.py        # pytest suite (162 in .venv py3.9; 195 in .venv-ml py3.12)
+  test_*.py        # pytest suite (170 in .venv py3.9; 220 in .venv-ml py3.12)
 
 scripts/
   make_golden.py / make_golden_subset.py   # regenerate golden fixtures
@@ -132,7 +136,7 @@ docs/                                      # AI_USAGE.md, DATA.md, WRITUP.md, FI
 - **Splits:** donor-grouped (no donor leakage) + leave-one-study-out (no batch leakage). See `src/scseqfm/splits.py`.
 - **Metrics:** macro-F1, rare-type recall (support ≤ 50), expected calibration error, Brier score. See `src/scseqfm/metrics.py`.
 - **Baselines (implemented):** scVI/totalVI latent + logistic regression (`src/scseqfm/models/vi.py`); GMM protein gating (`src/scseqfm/gating.py`). CellTypist marker classifier is planned, not yet implemented.
-- **Foundation models (planned):** Geneformer zero-shot + light fine-tune; scGPT zero-shot. Not yet implemented — see `docs/FINETUNE_PLAN.md`.
+- **Foundation models:** Geneformer V2-104M **zero-shot embedding row is implemented and first-run** (0.818 ± 0.038 macro-F1, 5 seeds — `src/scseqfm/models/geneformer.py`, deterministic on CPU); the light fine-tune ladder and scGPT zero-shot remain planned — see `docs/FINETUNE_PLAN.md`.
 - **Harmonization:** all datasets mapped to Ensembl IDs via one table; shared gene space reported; key immunology markers audited for dropout.
 
 ## CI

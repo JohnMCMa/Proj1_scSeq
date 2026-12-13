@@ -48,6 +48,19 @@ geneformer_v2_104m:
       note: gene name -> ID; not needed for rank-encoding tokenization (the
         three dictionaries above are sufficient; fidelity pinned by
         tests/test_tokenize.py)
+  model_weights:
+    retrieved: '2026-12-13'
+    Geneformer-V2-104M/model.safetensors:
+      url: https://huggingface.co/ctheodoris/Geneformer/resolve/main/Geneformer-V2-104M/model.safetensors
+      sha256: fff5cba29ddd8792991fa77b4872246fbe548a178cebda3775cdc72b67780e7f
+      bytes: 417571156
+      note: BERT backbone (BertForMaskedLM config; hidden 768, 12 layers, 12
+        heads, vocab 20275, max_position_embeddings 4096, fp32). Loaded via
+        transformers (>=4.44 per config; verified with 5.27.1 in .venv-ml).
+    Geneformer-V2-104M/config.json:
+      url: https://huggingface.co/ctheodoris/Geneformer/resolve/main/Geneformer-V2-104M/config.json
+      sha256: 467d4492f0dd53b4d60afffe20812db484ca1cf9fdbeb6a6e060e93564f70859
+      bytes: 590
   notes: >-
     The package is NOT pip-installable (geneformer/__init__.py eagerly loads
     the pickles at import time; not on PyPI). The official h5ad tokenization

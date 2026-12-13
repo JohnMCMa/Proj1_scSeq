@@ -22,6 +22,7 @@ wheels/
 
 # Virtual environments
 .venv/
+.venv-ml/
 venv/
 ENV/
 
@@ -32,7 +33,9 @@ work/
 results/
 
 # Model artifacts (derived; gitignored per plan §5 — commit metrics, not weights)
-models/
+# Anchored to the repo root: an unanchored "models/" rule matches ANY directory
+# named models, including src/scseqfm/models/ (bit us 2026-12-13 — WRITUP).
+/models/
 
 # Data (large, not committed — use data/manifests/ for provenance)
 data/raw/
