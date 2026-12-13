@@ -1,0 +1,59 @@
+# Reference-data lock file — non-dataset reference artifacts (policy 3 analog).
+#
+# Source of truth for reference dictionaries the deterministic core loads.
+# The pickles themselves stay out of git (data/raw/ is gitignored); the
+# committed JSON conversions under data/reference/geneformer/ are exact
+# round-trip conversions (verified by scripts/make_gf_reference.py).
+#
+# Lock after downloading:  python scripts/make_gf_reference.py --dict-dir data/raw/geneformer
+#   (prints sha256 of each original pickle; record them here)
+
+geneformer_v2_104m:
+  citation: Theodoris et al. 2023, Nature 618(7965):616-624 (Geneformer V2)
+  license: Apache-2.0 (HF repo metadata)
+  retrieved: '2026-12-13'
+  source: Hugging Face repo ctheodoris/Geneformer (official Geneformer source mirror)
+  files:
+    token_dictionary_gc104M.pkl:
+      url: https://huggingface.co/ctheodoris/Geneformer/resolve/main/geneformer/token_dictionary_gc104M.pkl
+      sha256: 67c445f4385127adfc48dcc072320cd65d6822829bf27dd38070e6e787bc597f
+      bytes: 425590
+      entries: 20275   # <pad>=0, <mask>=1, <cls>=2, <eos>=3; gene IDs start at 4
+      converted_to: data/reference/geneformer/token_dictionary_gc104M.json
+    gene_median_dictionary_gc104M.pkl:
+      url: https://huggingface.co/ctheodoris/Geneformer/resolve/main/geneformer/gene_median_dictionary_gc104M.pkl
+      sha256: a51c53f6a771d64508dfaf61529df70e394c53bd20856926117ae5d641a24bf5
+      bytes: 1512661
+      entries: 42005   # Ensembl ID -> median expression (all > 0)
+      converted_to: data/reference/geneformer/gene_median_dictionary_gc104M.json
+    ensembl_mapping_dict_gc104M.pkl:
+      url: https://huggingface.co/ctheodoris/Geneformer/resolve/main/geneformer/ensembl_mapping_dict_gc104M.pkl
+      sha256: 0819bcbd869cfa14279449b037eb9ed1d09a91310e77bd1a19d927465030e95c
+      bytes: 3957652
+      entries: 173697  # symbol/Ensembl -> collapsed Ensembl ID (ENSG keys identity)
+      converted_to: data/reference/geneformer/ensembl_mapping_dict_gc104M.json
+    tokenizer.py:
+      url: https://huggingface.co/ctheodoris/Geneformer/resolve/main/geneformer/tokenizer.py
+      sha256: 689b71a916b75fa618fbb460a7fc460c3ab32d41e4f98064efb0ebb3ee921002
+      bytes: 34686
+      note: >-
+        Official source, audited for the port in src/scseqfm/tokenize.py
+        (findings in docs/WRITUP.md §"Geneformer V2-104M tokenizer"). Kept
+        locally under data/raw/geneformer/tokenizer_official.py for the
+        fidelity harness (scripts/make_gf_golden.py); not imported by the
+        package at runtime.
+  unused_but_available:
+    gene_name_id_dict_gc104M.pkl:
+      url: https://huggingface.co/ctheodoris/Geneformer/resolve/main/geneformer/gene_name_id_dict_gc104M.pkl
+      note: gene name -> ID; not needed for rank-encoding tokenization (the
+        three dictionaries above are sufficient; fidelity pinned by
+        tests/test_tokenize.py)
+  notes: >-
+    The package is NOT pip-installable (geneformer/__init__.py eagerly loads
+    the pickles at import time; not on PyPI). The official h5ad tokenization
+    path is pandas-1.x-only (positional bracket indexing) and crashes on
+    empty cells with custom_attr_name_dict=None — see WRITUP for the audit.
+    Token-order invariance: the official divides by an n_counts obs column;
+    within-row rank order is invariant to any positive per-row scaling, so
+    token sequences are identical whether n_counts is provided or None
+    (pinned by tests/test_tokenize.py::test_n_counts_invariance).

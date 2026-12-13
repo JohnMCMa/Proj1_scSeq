@@ -10,6 +10,11 @@ SEED
 
 SEED: int = 20200208
 
+# Geneformer V2-104M special-token names (tokenizer.py CLS_TOKEN/EOS_TOKEN).
+# The integer IDs live in the token dictionary (0 and 1 by construction).
+CLS_TOKEN = "<cls>"
+EOS_TOKEN = "<eos>"
+
 # Default decision rule for mixture-model gating (SYMMETRIC confidence rule):
 # a cell receives a call only when the posterior of the higher-mean component
 # is >= this value (positive) or <= 1 - this value (negative). Cells with a
@@ -19,4 +24,4 @@ SEED: int = 20200208
 # confidence in one direction to be called, else it is dropped from gating.
 POSTERIOR_THRESHOLD: float = 0.9
 
-__all__ = ["SEED", "POSTERIOR_THRESHOLD"]
+__all__ = ["SEED", "POSTERIOR_THRESHOLD", "CLS_TOKEN", "EOS_TOKEN"]

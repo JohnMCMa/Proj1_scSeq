@@ -11,7 +11,7 @@ embeddings recover, compared with totalVI using both modalities. Headline
 reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
 (results/limits/figure first) and `docs/WRITUP.md` (one-page write-up).
 
-## Current state — session checkpoint (2026-12-12)
+## Current state — session checkpoint (2026-12-13)
 
 Rewrite this block **in place** as phases complete (it is the fast path for a
 resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRITUP.md`).
@@ -71,7 +71,10 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   path is `scripts/run_evaluation.py` + `scripts/run_transfer.py`; ci.yml is
   correct as-is (the empty `ml` extra is intentional: scvi-tools requires
   Python ≥3.12, CI runs 3.9/3.11). All committed work pushed to origin
-  (2026-12-12, user decision).
+  (2026-12-12, user decision). (2) Geneformer embedding row: the tokenizer
+  port is ready + fixture-pinned; the embedding step needs the V2-104M model
+  weights (user decision on fetch) + torch in `.venv-ml` (GPU/MPS memory
+  budget). (3) CAR-T stretch (GSE151511 ingest + donor/response mapping).
 - **Done (2026-12-12, assistant session):** WRITUP Citation section completed —
   all 8 citations verified against Crossref/Europe PMC/NCBI eutils (Hao 2021
   *Cell* 184(13):3573-3587.e29; Eryilmaz 2026 *JCI Insight* 11(4); Fachrul 2026
@@ -84,6 +87,22 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   researcher-owned work: the Q1–Q5 narrative; the CAR-T stretch (GSE151511
   ingest + donor/response mapping); foundation-model rows (Geneformer/scGPT) if
   ever run.
+- **Done (2026-12-13, assistant session): Geneformer V2-104M tokenizer port**
+  — `src/scseqfm/tokenize.py` (deterministic rank-encoding port; **bit-identical
+  to the official `tokenize_anndata`** on the committed fixture, stable across
+  numpy 2.0.2/2.5.5), `scripts/make_gf_golden.py`, `tests/test_tokenize.py`
+  (8 tests, no heavy deps — runs in the 3.9 CI venv),
+  `tests/golden/geneformer_tokenization_{input,expected}.npz`,
+  `data/manifests/reference.lock.yaml` (official pickle SHA-256s; the pickles
+  themselves stay gitignored under `data/raw/`). Official-source audit findings
+  (WRITUP §"Geneformer V2-104M tokenizer"): not pip-installable (eager pickle
+  load at import), pandas ≥2 positional-indexing incompatibility, upstream
+  empty-cell + `custom_attr_name_dict=None` crash, `tokenize_anndata` ignores
+  `special_token`/`model_input_size` (raw tokens; CLS/EOS live in
+  `create_dataset`), set-based "injective" branch does NOT sum duplicate
+  Ensembl IDs. 189/191 RNA genes of the Hao golden subset are in the V2
+  vocabulary (2 out: ENSG00000211898/99). Suites green: `.venv` 170
+  passed/2 skipped; `.venv-ml` 203 passed.
 - **Do not re-derive:** F1 ≡ F0 (plan §4.2/Appendix A; the harness records the
   real-data max diff per R2/R8); scvi-tools 1.5.3 transfer-API semantics
   (`vi.py` docstring + `tests/test_models_vi_transfer.py`); **totalVI is
