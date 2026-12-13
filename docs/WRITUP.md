@@ -266,12 +266,14 @@ transcription tool's mode-based anomaly report is the standing safety net.
 
 ### Open (genuine, not yet resolved)
 
-> - Geneformer tokenization requires rank-encoded inputs; raw counts must be converted before embedding.
-> - hg19 → GRCh38 harmonization dropped N genes; key markers [list] survived / were lost.
-> - totalVI training on Mac MPS is slow; consider CPU or cloud GPU for full training.
-> - Rare-cell-type recall is sensitive to split seed; report mean ± std over 5 seeds.
-> - **Gated labels are model-derived, not ground truth.** Mixture-model gates misclassify cells in the component overlap region (posterior ≈ 0.5); a whole rare population can be mislabeled if its mixture component is small. Mitigation: report metrics against both the paper's l1/l2 labels and the derived gated labels; run the threshold-sensitivity check (`tests/test_gating.py::test_threshold_sensitivity`).
-> - **GSE151511 sample→donor mapping is not in the matrix files.** The tarball gives one directory per sample (GSM…_acNN); donor grouping and response labels must be joined from GEO sample characteristics. Until that mapping exists, donor-level splitting on the CAR-T data is sample-level only.
+Status-tagged 2026-12-12 (the original template list; two items are now addressed by standing policy and are kept below for the record):
+
+> - **Geneformer tokenization requires rank-encoded inputs; raw counts must be converted before embedding.** (pending — foundation-model rows not yet run)
+> - **hg19 → GRCh38 harmonization will drop some genes on GSE151511; audit which key markers survive.** (pending — CAR-T stretch not started; the N-gene audit belongs to that work)
+> - **totalVI full-corpus (161,764 cells) training time on MPS is unmeasured.** The 2,001-cell from-scratch run took 124 s (R0b); Q4's in-Hao pretrain is the real test. Consider CPU/cloud GPU if the extrapolation is unacceptable. (partially addressed — P0 calibration done 2026-12-10)
+> - ~~Rare-cell-type recall is sensitive to split seed; report mean ± std over 5 seeds.~~ **Addressed:** every results table now reports 5-seed mean ± std (seed policy; `scripts/run_evaluation.py --seeds 5`, `run_transfer.py --seeds 5`).
+> - **Gated labels are model-derived, not ground truth.** Mixture-model gates misclassify cells in the component overlap region (posterior ≈ 0.5); a whole rare population can be mislabeled if its mixture component is small. Mitigation: report metrics against both the paper's l1/l2 labels and the derived gated labels; run the threshold-sensitivity check (`tests/test_gating.py::test_threshold_sensitivity`). (standing caveat — documented in §"Gating scheme"; not a bug)
+> - **GSE151511 sample→donor mapping is not in the matrix files.** The tarball gives one directory per sample (GSM…_acNN); donor grouping and response labels must be joined from GEO sample characteristics. Until that mapping exists, donor-level splitting on the CAR-T data is sample-level only. (pending — CAR-T stretch not started)
 
 ## Resolved: TOTALVI `train(train_size=1.0)` silently requires a validation loader
 
@@ -530,4 +532,18 @@ reintroduce exact-byte float assertions (see AGENTS.md policy 2).
 
 ## Citation
 
-> **TODO:** cite Hao et al. 2021, Geneformer, scGPT, CellTypist, totalVI as appropriate.
+All DOIs verified against Crossref / Europe PMC / NCBI eutils on 2026-12-12.
+
+**Data sources**
+
+1. Hao Y, Hao S, Andersen-Nissen E, et al. Integrated analysis of multimodal single-cell data. *Cell* 184(13):3573-3587.e29 (2021). doi:10.1016/j.cell.2021.04.048. — the headline multimodal PBMC reference (GSE164378; CELLxGENE `b0cf0afa-ec40-4d65-b570-ed4ceacc6813`); introduces **totalVI**.
+2. Eryilmaz G, Yazici YY, Marches R, et al. Dose-dependent IFN programs in myeloid cells after mRNA and adenovirus SARS-CoV-2 vaccination. *JCI Insight* 11(4) (2026). doi:10.1172/jci.insight.199245. — transfer corpus 1 (CELLxGENE `5912a204-1095-4ea1-9ab1-362a638fe5a2`); the `suspension_type: nucleus` curation error documented above.
+3. Fachrul M, Sukonthamarn P, Kusuma P, et al. Ancestral and environmental diversity shape the immune landscape in Indonesia. bioRxiv (2026), preprint doi:10.64898/2026.02.15.704933. — transfer corpus 2 (CELLxGENE `cellxgene_indonesia_pbmc`).
+4. Deng Q, Han G, Puebla-Osorio N, et al. Characteristics of anti-CD19 CAR T cell infusion products associated with efficacy and toxicity in patients with large B cell lymphomas. *Nat Med* 26(12):1878-1887 (2020). doi:10.1038/s41591-020-1061-7. (PMID 33020644.) — the GSE151511 CAR-T stretch dataset.
+
+**Methods / software**
+
+5. Gayoso A, Lopez R, Xing G, et al. A Python library for probabilistic analysis of single-cell omics data. *Nat Biotechnol* 40(2):163-166 (2022). doi:10.1038/s41587-021-01206-w. — **scvi-tools** (v1.5.3 used here; scVI + totalVI).
+6. Theodoris CV, Xiao L, Chopra A, et al. Transfer learning enables predictions in network biology. *Nature* 618(7965):616-624 (2023). doi:10.1038/s41586-023-06139-9. — **Geneformer** (planned zero-shot baseline; not yet run).
+7. Cui H, Wang C, Maan H, Pang K, Luo F, Duan N, Wang B. scGPT: toward building a foundation model for single-cell multi-omics using generative AI. *Nat Methods* 21(8):1470-1480 (2024). doi:10.1038/s41592-024-02201-0. — **scGPT** (planned baseline; not yet run).
+8. Domínguez Conde C, Xu C, Jarvis LB, et al. Cross-tissue immune cell analysis reveals tissue-specific features in humans. *Science* 376(6594):eabl5197 (2022). doi:10.1126/science.abl5197. — **CellTypist** (planned baseline; not yet run).

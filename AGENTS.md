@@ -72,6 +72,18 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   correct as-is (the empty `ml` extra is intentional: scvi-tools requires
   Python ≥3.12, CI runs 3.9/3.11). All committed work pushed to origin
   (2026-12-12, user decision).
+- **Done (2026-12-12, assistant session):** WRITUP Citation section completed —
+  all 8 citations verified against Crossref/Europe PMC/NCBI eutils (Hao 2021
+  *Cell* 184(13):3573-3587.e29; Eryilmaz 2026 *JCI Insight* 11(4); Fachrul 2026
+  bioRxiv 10.64898/2026.02.15.704933; Deng 2020 *Nat Med* 26(12):1878-1887 =
+  the GSE151511 CAR-T paper, PMID 33020644; scvi-tools = Gayoso 2022 *Nat
+  Biotechnol* 40(2):163-166; Geneformer = Theodoris 2023 *Nature*
+  618(7965):616-624; scGPT = Cui 2024 *Nat Methods* 21(8):1470-1480; CellTypist
+  = Domínguez Conde 2022 *Science* 376(6594):eabl5197). WRITUP "Open" failure
+  cases status-tagged (two items addressed by standing policy). Remaining
+  researcher-owned work: the Q1–Q5 narrative; the CAR-T stretch (GSE151511
+  ingest + donor/response mapping); foundation-model rows (Geneformer/scGPT) if
+  ever run.
 - **Do not re-derive:** F1 ≡ F0 (plan §4.2/Appendix A; the harness records the
   real-data max diff per R2/R8); scvi-tools 1.5.3 transfer-API semantics
   (`vi.py` docstring + `tests/test_models_vi_transfer.py`); **totalVI is
