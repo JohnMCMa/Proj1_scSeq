@@ -43,8 +43,10 @@ researcher's — see the WRITUP placeholder.
 - **Gated labels are model-derived, not ground truth.** Mixture-model gating misclassifies
   cells in the component-overlap region; metrics are reported against both the author's l1/l2
   labels and derived gated labels (`docs/WRITUP.md`, gating section).
-- **CAR-T stretch task (GSE151511) not started.** Sample→donor mapping must be joined from GEO
-  sample characteristics before donor-level splitting.
+- **CAR-T stretch task (GSE151511): groundwork done, analysis not started.** The sample→response
+  mapping is extracted from GEO and committed (`data/manifests/car_t_gse151511_samples.csv`:
+  24 patients, donor = sample 1:1; response CR 9 / PD 13 / PR 1 / NE 1). Remaining: hg19→GRCh38
+  harmonization + marker audit, embedding, response association.
 
 ## Figure
 

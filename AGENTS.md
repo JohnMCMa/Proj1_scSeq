@@ -16,6 +16,17 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
 Rewrite this block **in place** as phases complete (it is the fast path for a
 resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRITUP.md`).
 
+- **Done & pushed (2026-12-14): CAR-T stretch groundwork** — extracted the
+  sample→response mapping from the GEO sample characteristics (fields
+  `3mo pet/ct` + `histology`) and committed it as
+  `data/manifests/car_t_gse151511_samples.csv` (24 samples; donor = sample is
+  1:1; response CR 9 / PD 13 / PR 1 / NE 1; histology DLBCL 16 / tFL 6 /
+  PMBCL 2). This resolves the WRITUP failure-case blocker and unblocks
+  donor-level splitting for the stretch. Also established: GSE151511 was
+  **already downloaded + SHA-locked (2026-12-08) and ingested** into 24
+  curated per-patient h5ads (2026-12-09, `data/curated/`) — the "not started"
+  status referred to the analysis, not the ingest. Remaining stretch work:
+  hg19→GRCh38 harmonization + marker audit, embedding, response association.
 - **Done & pushed (origin/main @ `182bf99`, 2026-12-14):** **Geneformer fine-tune
   ladder G0–G3 RUN COMPLETE + transcribed** — the user-launched CPU run
   (~39 min wall, within the ~42-min budget) produced `results/gf_finetune.json`
@@ -118,8 +129,10 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   this session; G3 = 0.852 — the project's best RNA-only number; criterion-1
   narrow fail recorded verbatim); scGPT zero-shot done 2026-12-14. Remaining
   foundation-model work: none pending — the researcher may still chase the G1
-  head recipe (criterion-1 fail, 0.0024 over) if desired. (3) CAR-T stretch
-  (GSE151511 ingest + donor/response mapping).
+  head recipe (criterion-1 fail, 0.0024 over) if desired. (3) CAR-T stretch —
+  **mapping done 2026-12-14** (`data/manifests/car_t_gse151511_samples.csv`;
+  ingest already complete since 2026-12-09); remaining: hg19→GRCh38 audit +
+  embedding + response association.
 - **Done (2026-12-12, assistant session):** WRITUP Citation section completed —
   all 8 citations verified against Crossref/Europe PMC/NCBI eutils (Hao 2021
   *Cell* 184(13):3573-3587.e29; Eryilmaz 2026 *JCI Insight* 11(4); Fachrul 2026
@@ -339,8 +352,12 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
 - **GSE151511 CAR-T**: tarball-of-tarballs. Outer `GSE151511_RAW.tar` contains
   24 `GSM45798xx_acNN_bc_matrix.tar.gz`, one patient each; read with
   `scanpy.read_10x_mtx(dir, prefix="acNN_")` (prefix = sample code + `_`).
-  hg19-based; sample→donor mapping and response labels must come from GEO
-  sample characteristics (not in the matrix files).
+  hg19-based; sample→donor mapping and response labels come from GEO
+  sample characteristics (not in the matrix files) — **extracted + committed
+  2026-12-14**: `data/manifests/car_t_gse151511_samples.csv` (donor = sample
+  1:1; `3mo pet/ct` response CR 9 / PD 13 / PR 1 / NE 1; histology DLBCL 16 /
+  tFL 6 / PMBCL 2; paper Deng 2020 *Nat Med*, PMID 33020644). The 24 curated
+  per-patient h5ads were ingested 2026-12-09 (`data/curated/`, gitignored).
 - **CELLxGENE copy of Hao** (`4078abd1-063d-4b35-aa04-324dddf8244e.h5ad`):
   same cellular barcodes as GSE164378 (user-confirmed); RNA-only (no ADT);
   schema 7.1.0 — genes Ensembl-keyed per schema; obs carries `donor_id` (P1–P8),

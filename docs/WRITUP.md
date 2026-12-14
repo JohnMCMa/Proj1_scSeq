@@ -252,6 +252,14 @@ researcher's pending judgement):
 ### CAR-T stretch
 
 > **TODO:** relate embedding-derived cell states (e.g., cytotoxic vs exhausted clusters) to clinical response labels.
+>
+> **Groundwork done (2026-12-14):** the sample→response mapping is extracted from the GEO sample
+> characteristics and committed as `data/manifests/car_t_gse151511_samples.csv` (24 samples;
+> donor = sample is 1:1; `3mo pet/ct` response CR 9 / PD 13 / PR 1 / NE 1; histology
+> DLBCL 16 / tFL 6 / PMBCL 2; paper Deng 2020 *Nat Med* 26(12):1878-1887, PMID 33020644,
+> MD Anderson). The 24 curated per-patient h5ads (`data/curated/car_t_gse151511__acNN.h5ad`,
+> hg19) were ingested 2026-12-09 from the SHA-locked archive. Remaining stretch work:
+> hg19→GRCh38 harmonization + marker audit, embedding, and the response association itself.
 
 ## Failure cases
 
@@ -435,11 +443,11 @@ or float64-grade ones on float32 outputs.
 Status-tagged 2026-12-12 (the original template list; two items are now addressed by standing policy and are kept below for the record):
 
 > - ~~**Geneformer tokenization requires rank-encoded inputs; raw counts must be converted before embedding.**~~ **Addressed (2026-12-13):** deterministic rank-encoding port landed (`src/scseqfm/tokenize.py`, bit-identical to the official tokenizer on the golden fixture); the zero-shot embedding row is run (0.818 ± 0.038, table above). The light fine-tune ladder **is run** (2026-12-13, user-launched CPU; G3 = 0.852 ± 0.034 — see §"Geneformer fine-tune ladder G0–G3"); scGPT zero-shot is run (0.749 ± 0.025, 2026-12-14). Remaining: the researcher's narrative for both.
-> - **hg19 → GRCh38 harmonization will drop some genes on GSE151511; audit which key markers survive.** (pending — CAR-T stretch not started; the N-gene audit belongs to that work)
+> - **hg19 → GRCh38 harmonization will drop some genes on GSE151511; audit which key markers survive.** (pending — the N-gene audit belongs to the CAR-T stretch analysis; the sample→response mapping is now committed, see below)
 > - **totalVI full-corpus (161,764 cells) training time on MPS is unmeasured.** The 2,001-cell from-scratch run took 124 s (R0b); Q4's in-Hao pretrain is the real test. Consider CPU/cloud GPU if the extrapolation is unacceptable. (partially addressed — P0 calibration done 2026-12-10)
 > - ~~Rare-cell-type recall is sensitive to split seed; report mean ± std over 5 seeds.~~ **Addressed:** every results table now reports 5-seed mean ± std (seed policy; `scripts/run_evaluation.py --seeds 5`, `run_transfer.py --seeds 5`).
 > - **Gated labels are model-derived, not ground truth.** Mixture-model gates misclassify cells in the component overlap region (posterior ≈ 0.5); a whole rare population can be mislabeled if its mixture component is small. Mitigation: report metrics against both the paper's l1/l2 labels and the derived gated labels; run the threshold-sensitivity check (`tests/test_gating.py::test_threshold_sensitivity`). (standing caveat — documented in §"Gating scheme"; not a bug)
-> - **GSE151511 sample→donor mapping is not in the matrix files.** The tarball gives one directory per sample (GSM…_acNN); donor grouping and response labels must be joined from GEO sample characteristics. Until that mapping exists, donor-level splitting on the CAR-T data is sample-level only. (pending — CAR-T stretch not started)
+> - ~~**GSE151511 sample→donor mapping is not in the matrix files.** The tarball gives one directory per sample (GSM…_acNN); donor grouping and response labels must be joined from GEO sample characteristics. Until that mapping exists, donor-level splitting on the CAR-T data is sample-level only.~~ **Resolved (2026-12-14):** extracted from the GEO sample characteristics (fields `3mo pet/ct` + `histology`) and committed as `data/manifests/car_t_gse151511_samples.csv` — 24 samples, donor = sample is 1:1; response CR 9 / PD 13 / PR 1 / NE 1; histology DLBCL 16 / tFL 6 / PMBCL 2 (paper: Deng 2020 *Nat Med*, PMID 33020644, MD Anderson). Donor-level splitting is now unblocked.
 
 ## Resolved: TOTALVI `train(train_size=1.0)` silently requires a validation loader
 

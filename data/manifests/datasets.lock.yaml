@@ -18,7 +18,15 @@ datasets:
       \ labels must come from GEO sample characteristics (not in the matrix files);\
       \ record that mapping in data/curated/car_t_samples.csv. Lock the ARCHIVE checksum\
       \ (format- agnostic); derived per-patient matrices are reproducible from it\
-      \ + code."
+      \ + code. RESOLVED 2026-12-14: the sample->response mapping was extracted\
+      \ from the GEO sample characteristics (field `3mo pet/ct`: CR/PD/PR/NE; field\
+      \ `histology`: DLBCL/tFL/PMBCL) and committed as data/manifests/car_t_gse151511_samples.csv\
+      \ (24 samples, one per patient \u2014 donor = sample is 1:1; response CR 9 /\
+      \ PD 13 / PR 1 / NE 1; histology DLBCL 16 / tFL 6 / PMBCL 2). The curated\
+      \ per-patient h5ads (data/curated/car_t_gse151511__acNN.h5ad) were ingested\
+      \ 2026-12-09 and are reproducible from the locked archive + code. Paper:\
+      \ Deng 2020 Nat Med 26(12):1878-1887 (PMID 33020644, MD Anderson); raw FASTQ\
+      \ under EGA EGAR00002301477 (controlled access, not our ingest path).\n"
     reference_labels:
     - response
     retrieved: '2026-12-08'
