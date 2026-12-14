@@ -16,7 +16,7 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
 Rewrite this block **in place** as phases complete (it is the fast path for a
 resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRITUP.md`).
 
-- **Done (2026-12-14 session):** **scGPT zero-shot row (S0)** —
+- **Done & pushed (origin/main @ `e97763f`, 2026-12-14):** **scGPT zero-shot row (S0)** —
   `src/scseqfm/models/scgpt.py` (frozen `<cls>` 512-d embeddings,
   bit-identical to the official `get_batch_cell_embeddings` path; MPS
   nested-tensor mask op `aten::_nested_tensor_from_mask_left_aligned` is
