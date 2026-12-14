@@ -23,6 +23,7 @@ wheels/
 # Virtual environments
 .venv/
 .venv-ml/
+.venv-scgpt/
 venv/
 ENV/
 

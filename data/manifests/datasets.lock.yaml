@@ -69,15 +69,14 @@ datasets:
       \ 5' v2, schema 7.1.0, whole cells (suspension_type: cell \u2014 correctly labeled),\
       \ Ensembl-keyed genes (36,030), raw counts in raw.X. All-cells dataset ca7d95ac:\
       \ 462,034 cells. VERIFIED at ingest: donor_id is per-individual (199 unique\
-      \ = 199 people; prefixes DPS/PDW/SER/YOB are site/region groups, not donor\
-      \ pooling; 283-5,277 cells/donor, median 2,339). 13 cell types (CD4/CD8 T,\
-      \ NK, monocytes, B, DC...). The Myeloid (b3875c91) and Lymphocyte (55ec1734)\
-      \ datasets are filtered views of the same donors, NOT independent studies.\
-      \ Chemistry is 5' (vs Hao's 3') \u2014 a real but manageable confound for gene-level\
-      \ transfer.\n"
-    retrieved: '2026-12-08'
+      \ = 199 people; prefixes DPS/PDW/SER/YOB are site/region groups, not donor pooling;\
+      \ 283-5,277 cells/donor, median 2,339). 13 cell types (CD4/CD8 T, NK, monocytes,\
+      \ B, DC...). The Myeloid (b3875c91) and Lymphocyte (55ec1734) datasets are filtered\
+      \ views of the same donors, NOT independent studies. Chemistry is 5' (vs Hao's\
+      \ 3') \u2014 a real but manageable confound for gene-level transfer.\n"
     reference_labels:
     - cell_type
+    retrieved: '2026-12-08'
     sha256: 31d39c1476582eb0cc918a574732b09ce17ee0feac6e3ed9661a99d83cc890bd
     source: "Fachrul et al. 2026 (bioRxiv preprint, doi:10.64898/2026.02.15.704933)\
       \ \u2014 Ancestral and environmental diversity shape the immune landscape in\
@@ -158,3 +157,28 @@ datasets:
     source: "Hao et al. 2021 multimodal PBMC reference (CITE-seq) \u2014 CELLxGENE\
       \ copy (RNA primary; Ensembl-keyed per schema 7.1.0)"
     url: https://datasets.cellxgene.cziscience.com/4078abd1-063d-4b35-aa04-324dddf8244e.h5ad
+  scgpt_whole_human:
+    accession: Google Drive folder 1oWh_-ZRdhtoGQ2Fw24HP41FgLoomVo-y (scGPT model
+      zoo, bowang-lab/scGPT README)
+    assembly: GRCh38
+    bytes: 206704197
+    citation: Cui et al. 2023, bioRxiv 2023.04.30.538439 (scGPT)
+    license: MIT (scGPT codebase); checkpoint weights per bowang-lab model zoo
+    modality:
+    - rna
+    notes: "scGPT 'whole-human' pretrained checkpoint (README default recommendation;\
+      \ pretrained on 33M normal human cells). Checkpoint folder = {vocab.json (60,697\
+      \ symbol-keyed entries incl. <pad>/<cls>/<eoc>), args.json (embsize=512, nlayers=12,\
+      \ nheads=8, d_hid=512, dropout=0.2, n_bins=51, max_seq_len=1200, pad_value=-2,\
+      \ no_cls=true \u2014 generative/MVC objective), best_model.pt (205 MB)}. Symbol-keyed\
+      \ vocab: map gene symbols via the golden fixture's var['feature_name']; Ensembl-keyed\
+      \ inputs need a symbol lookup first. Official embedding path (scgpt.tasks.cell_emb.get_batch_cell_embeddings):\
+      \ <cls> prepend + DataCollator rank-binning (51 bins) + CLS-position output,\
+      \ L2-normalized. scgpt.tasks.cell_emb.embed_data is LINUX-ONLY (os.sched_getaffinity)\
+      \ \u2014 the project driver reimplements its algorithm with Mac-compatible plumbing.\
+      \ Locked 2026-12-13 via scripts/lock_dataset.py (directory content hash)."
+    retrieved: '2026-12-13'
+    sha256: b5af164bf49a46786febf61860be79b2983b75d8028feced1ab9749d9affcc15
+    source: "bowang-lab/scGPT model zoo \u2014 whole-human (recommended), 33M normal\
+      \ human cells"
+    url: https://drive.google.com/drive/folders/1oWh_-ZRdhtoGQ2Fw24HP41FgLoomVo-y

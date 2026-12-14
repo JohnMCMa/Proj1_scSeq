@@ -1,0 +1,27 @@
+# .venv-scgpt environment constraints — scGPT zero-shot embeddings row.
+#
+# WHY A THIRD ENVIRONMENT (explicit decision, 2026-12-11, user-approved):
+# scGPT 0.2.4 (PyPI, latest) is incompatible with the .venv-ml pins:
+#   - scGPT requires scvi-tools<1.0; the project pins scvi-tools 1.5.3
+#     (AGENTS.md policy 3b — scvi-tools >=1.5 needs Python >=3.12 and the
+#     1.5.3 transfer API is the basis of the fine-tune ladder).
+#   - scGPT requires torchtext; torchtext 0.18.0 (final release, deprecated)
+#     ships a C extension built against the torch 2.3.x ABI and raises
+#     OSError on load under torch 2.15 (.venv-ml).
+# scGPT's embedding path (scgpt.tasks.cell_emb) does NOT import scvi-tools at
+# runtime — the <1.0 pin is packaging-only — but torchtext is a hard runtime
+# import (scgpt.tokenizer.gene_tokenizer subclasses torchtext.vocab.Vocab).
+# Rather than shim site-packages (fragile, non-reproducible), scGPT gets its
+# own isolated, fully pinned environment: torch 2.3.1 + torchtext 0.18.0.
+#
+# Interface contract with .venv-ml: this env ONLY produces embedding matrices
+# (results/scgpt_*.npy / .h5ad); all evaluation (splits, LogReg, metrics)
+# happens in .venv-ml via the deterministic core, exactly like the transfer
+# matrix. Embeddings are the environment boundary, not code.
+#
+# Install:  ./.venv-scgpt/bin/pip install -c requirements-scgtxt.txt scGPT==0.2.4
+#           then: ./.venv-scgpt/bin/pip freeze > requirements-scgtxt.lock.txt
+# (lock file = the reproducible record; regenerate only on intentional spec change)
+
+torch==2.3.1
+numpy==2.5.5

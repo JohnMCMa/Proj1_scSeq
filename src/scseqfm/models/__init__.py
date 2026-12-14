@@ -104,23 +104,12 @@ from .geneformer import GeneformerAdapter  # noqa: E402,F401
 # --------------------------------------------------------------------------- #
 # scGPT
 # --------------------------------------------------------------------------- #
-class ScGPTAdapter(ModelAdapter):
-    """scGPT zero-shot embeddings (optional; macOS-installable per spec)."""
-
-    def __init__(self, **kw):
-        super().__init__(name="scgpt", **kw)
-
-    def _check(self):
-        if not _have("scgpt"):
-            raise DependencyMissing("scgpt is required for ScGPTAdapter.")
-
-    def fit(self, X, y=None):  # pragma: no cover
-        self._check()
-        raise NotImplementedError
-
-    def embed(self, X):  # pragma: no cover
-        self._check()
-        raise NotImplementedError
+# The real implementation lives in scseqfm.models.scgpt (torch + scgpt
+# backend, frozen whole-human TransformerModel). Re-exported here so
+# `from scseqfm.models import ScGPTAdapter` works; importing the module does
+# NOT require torch/scgpt (the DependencyMissing check fires on fit/embed,
+# not import).
+from .scgpt import ScGPTAdapter  # noqa: E402,F401
 
 
 # --------------------------------------------------------------------------- #

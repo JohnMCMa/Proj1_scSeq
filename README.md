@@ -26,13 +26,14 @@ researcher's — see the WRITUP placeholder.
 
 ## Limitations
 
-- **Headline RNA-only arm is scVI; Geneformer zero-shot now has a first row (2026-12-13).**
+- **Headline RNA-only arm is scVI; Geneformer + scGPT zero-shot have first rows (2026-12-13/14).**
   The headline comparison is scVI (RNA-only VAE) vs totalVI; the Geneformer V2-104M
-  zero-shot embedding row (0.818 ± 0.038 macro-F1, 5 seeds) is run and recorded in
-  `docs/WRITUP.md` — the scientific narrative is the researcher's. The Geneformer
-  light fine-tune ladder (G0–G3) is **implemented + calibrated** (budget ~42 min,
-  CPU; `docs/GF_FINETUNE_SPEC.md`), execution pending; scGPT zero-shot remains planned
-  (see `docs/FINETUNE_PLAN.md`).
+  zero-shot embedding row (0.818 ± 0.038 macro-F1, 5 seeds) and the scGPT zero-shot
+  row (0.749 ± 0.025 macro-F1, 5 seeds, CPU — the MPS nested-tensor mask op is
+  unimplemented on MPS) are run and recorded in `docs/WRITUP.md` — the scientific
+  narrative is the researcher's. The Geneformer light fine-tune ladder (G0–G3) is
+  **implemented + calibrated** (budget ~42 min, CPU; `docs/GF_FINETUNE_SPEC.md`),
+  execution pending.
 - **Cross-study transfer run + transcribed (2026-12-11), but the scVI arm is a negative
   result.** The R0a–R12 row matrix is in [`docs/TRANSFER_RESULTS.md`](docs/TRANSFER_RESULTS.md);
   no scVI fine-tune variant beats its from-scratch anchor (Q1 = "no"). The Q1–Q5 scientific
@@ -54,9 +55,9 @@ researcher's — see the WRITUP placeholder.
 
 ## What this does
 
-Evaluates how much **protein-defined immune cell structure** an **RNA-only embedding** recovers, compared with **totalVI** (which uses both RNA + ADT). The headline RNA-only arms so far: **scVI** (RNA-only VAE) and **Geneformer V2-104M zero-shot** (first row 2026-12-13); the Geneformer light fine-tune ladder (G0–G3) is **implemented + calibrated** (`docs/GF_FINETUNE_SPEC.md`), execution pending; scGPT remains planned (see `docs/FINETUNE_PLAN.md`). Key questions:
+Evaluates how much **protein-defined immune cell structure** an **RNA-only embedding** recovers, compared with **totalVI** (which uses both RNA + ADT). The headline RNA-only arms so far: **scVI** (RNA-only VAE), **Geneformer V2-104M zero-shot** (first row 2026-12-13) and **scGPT zero-shot** (first row 2026-12-14); the Geneformer light fine-tune ladder (G0–G3) is **implemented + calibrated** (`docs/GF_FINETUNE_SPEC.md`), execution pending. Key questions:
 
-1. Can RNA-only embeddings recover CD4/CD8, naive/memory, NK, B-cell labels gated from protein? (scVI + Geneformer zero-shot run; Geneformer fine-tune calibrated, pending; scGPT planned.)
+1. Can RNA-only embeddings recover CD4/CD8, naive/memory, NK, B-cell labels gated from protein? (scVI + Geneformer + scGPT zero-shot run; Geneformer fine-tune calibrated, pending.)
 2. How much better/worse is this vs totalVI's multimodal latent space?
 3. Does the embedding transfer across studies (CELLxGENE → Hao 2021)?
 4. Can embedding-derived cell states in CAR-T products (GSE151511) relate to clinical response?

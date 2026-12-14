@@ -11,11 +11,35 @@ embeddings recover, compared with totalVI using both modalities. Headline
 reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
 (results/limits/figure first) and `docs/WRITUP.md` (one-page write-up).
 
-## Current state — session checkpoint (2026-12-13)
+## Current state — session checkpoint (2026-12-14)
 
 Rewrite this block **in place** as phases complete (it is the fast path for a
 resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRITUP.md`).
 
+- **Done (2026-12-14 session):** **scGPT zero-shot row (S0)** —
+  `src/scseqfm/models/scgpt.py` (frozen `<cls>` 512-d embeddings,
+  bit-identical to the official `get_batch_cell_embeddings` path; MPS
+  nested-tensor mask op `aten::_nested_tensor_from_mask_left_aligned` is
+  unimplemented on MPS and the official path always passes a padding mask →
+  **CPU-only row**, `PYTORCH_ENABLE_MPS_FALLBACK=1` is the documented
+  workaround), `scripts/run_scgpt_zeroshot.py` (resumable JSON driver),
+  `scripts/make_scgpt_symbol_map.py` + `tests/golden/
+  scgpt_task_space_symbols.json` (Ensembl→symbol map; scGPT's vocab is
+  symbol-keyed, 191/191 task-space coverage — better than Geneformer's
+  189/191), `tests/test_scgpt_adapter.py` (runs in `.venv-scgpt`; the
+  pure-JSON vocab-coverage part runs in `.venv`), `requirements-scgtxt.txt`
+  + `requirements-scgtxt.lock.txt` (**third pinned env** `.venv-scgpt`:
+  torch 2.3.1 + scgpt 0.2.4 + torchtext 0.18.0 + numpy 2.5.5 — scgpt needs
+  scvi-tools<1.0 and torchtext's C ext needs the torch 2.3.x ABI, so it
+  cannot share `.venv-ml`; embeddings are the env boundary, evaluation stays
+  in the deterministic core). **S0 row: macro-F1 0.7486 ± 0.0252** (5 seeds,
+  CPU, ~5 s/seed) — below Geneformer (0.818) and scVI (0.827) with markedly
+  worse calibration (ECE 0.208 vs 0.056/0.033; Brier 0.258 vs 0.131/0.130);
+  WRITUP table + "Resolved: scGPT 0.2.4 stack" section updated. Also fixed:
+  docstring version refs (scGPT **0.2.4** not 0.4.3, torch **2.3.1** not
+  2.15) and the requirements `numpy<2` pin → `numpy==2.5.5` (match the
+  verified env). Suites green: `.venv` 174 passed/13 skipped; `.venv-ml`
+  241 passed/9 skipped; `.venv-scgpt` 183 passed/4 skipped.
 - **Done & pushed (origin/main @ `a563816`, 2026-12-13):** fine-tuning plan v1; P0; P1a
   (`VIAdapter.pretrain/finetune/embed`, `32f99f1`); P1b (`label_maps.py` +
   tests, cross-corpus golden fixtures + `tests/test_cross_subset.py`, the
@@ -79,8 +103,9 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   `--device cpu`**; two MPS bugs fixed + regression-tested: SDPA-has-no-
   dropout-on-MPS → `attn_implementation="eager"`, and MPS-has-no-float64 →
   `.detach().cpu().to(torch.float64)`; see WRITUP failure cases); remaining
-  foundation-model work: the **user-launched G0–G3 ladder run** + scGPT
-  zero-shot. (3) CAR-T stretch (GSE151511 ingest + donor/response mapping).
+  foundation-model work: the **user-launched G0–G3 ladder run** (scGPT
+  zero-shot done 2026-12-14 — see bullet above). (3) CAR-T stretch
+  (GSE151511 ingest + donor/response mapping).
 - **Done (2026-12-12, assistant session):** WRITUP Citation section completed —
   all 8 citations verified against Crossref/Europe PMC/NCBI eutils (Hao 2021
   *Cell* 184(13):3573-3587.e29; Eryilmaz 2026 *JCI Insight* 11(4); Fachrul 2026

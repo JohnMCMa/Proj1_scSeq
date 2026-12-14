@@ -21,14 +21,17 @@ Headline numbers below; the full evaluation protocol (seeds, splits, runtimes) i
 
 Real-data golden subset (`tests/golden/hao_subset_ci.h5ad`, 2,001 cells, 8
 donors), 5-seed mean ± std from `scripts/run_evaluation.py --seeds 5` (seeds
-20200208–20200212; `donor_split(test_fraction=0.2)` → 6 train / 2 test donors
-per seed, 1,565 train / 436 test cells; scVI/totalVI trained in `.venv-ml`,
-torch 2.15.0 / scvi-tools 1.5.3, MPS with fallback).
+20200208–20200212; `donor_split(test_fraction=0.2)` fills the test side to
+≥ 400 cells greedily, so per-seed test counts vary: 648/548/436/521/436
+(2–3 test donors; seeds 20200210/20200212 pick the same P3+P6 pair →
+identical metrics); scVI/totalVI trained in `.venv-ml`, torch 2.15.0 /
+scvi-tools 1.5.3, MPS with fallback).
 
 | Model | Modality | Macro-F1 | Rare-type recall | ECE | Brier | Runtime |
 |-------|----------|----------|------------------|-----|-------|---------|
 | scVI latent + LogReg | RNA | **0.827 ± 0.023** | 0.769 ± 0.057 | 0.033 ± 0.006 | 0.130 ± 0.018 | 25s |
 | Geneformer V2 zero-shot + LogReg | RNA | 0.818 ± 0.038 | 0.760 ± 0.084 | 0.056 ± 0.011 | 0.131 ± 0.021 | 7s |
+| scGPT zero-shot + LogReg | RNA | 0.749 ± 0.025 | 0.649 ± 0.095 | 0.208 ± 0.015 | 0.258 ± 0.031 | 5s |
 | totalVI latent + LogReg | RNA+ADT | **0.924 ± 0.027** | 0.887 ± 0.047 | 0.035 ± 0.005 | 0.054 ± 0.015 | 85s |
 | GMM gating (L1) | ADT | 0.457 ± 0.000 | 0.000 ± 0.000 | — | — | <1s |
 
@@ -58,6 +61,33 @@ the zero-shot transformer lands within ~1 pt of from-scratch scVI (0.818 vs
 its ECE is ~1.7× scVI's (0.056 vs 0.033) while the Brier is similar
 (0.131 vs 0.130). The scientific narrative (what this means for the headline
 question) is the researcher's judgment per `docs/AI_USAGE.md`.
+
+**scGPT zero-shot row (first run 2026-12-14).** The frozen scGPT
+TransformerModel (`src/scseqfm/models/scgpt.py`; scGPT 0.2.4 PyPI + torch
+2.3.1 + torchtext 0.18.0 — a third pinned env `.venv-scgpt`, rationale in
+`requirements-scgtxt.txt`) embeds the same 2,001-cell golden subset on the
+same 5 seeds / donor splits; LogReg reads the L2-normalized `<cls>` 512-d
+embedding. Zero-shot, no training: **0.7486 ± 0.0252** macro-F1, rare-type
+recall 0.6491 ± 0.0949, ECE 0.2078 ± 0.0147, Brier 0.2575 ± 0.0309; ~5 s/seed
+on CPU. Embeddings are **bit-identical to the official
+`get_batch_cell_embeddings` path** (pinned by `tests/test_scgpt_adapter.py`,
+13 tests, run in `.venv-scgpt`; the symbol-keyed vocabulary maps 191/191
+task-space genes — better coverage than Geneformer's 189/191 — via the
+committed fixture `tests/golden/scgpt_task_space_symbols.json`). Mechanical
+observations for the researcher: scGPT zero-shot lands ~7 pts below
+Geneformer/scVI on macro-F1 (0.749 vs 0.818/0.827) with markedly worse
+calibration (ECE 0.208 vs 0.056/0.033; Brier 0.258 vs 0.131/0.130) — the
+`<cls>`-pooled embedding is a coarser cell summary than Geneformer's
+mean-pooled last layer or scVI's latent; the scientific narrative (what this
+means for the headline question) is the researcher's judgment per
+`docs/AI_USAGE.md`. **MPS caveat:** scGPT 0.2.4 + torch 2.3.1 raise
+`NotImplementedError: aten::_nested_tensor_from_mask_left_aligned` on MPS —
+the op is unimplemented there and `torch.nn.TransformerEncoder` calls it
+whenever `src_key_padding_mask` is not None (the official path always passes
+one, even with zero padding). This affects the official path equally; the S0
+row therefore runs on CPU (deterministic, matching the Geneformer row).
+`PYTORCH_ENABLE_MPS_FALLBACK=1` is the documented workaround if MPS is ever
+required.
 
 ### Cross-study transfer — locked datasets
 
@@ -652,6 +682,44 @@ order is invariant to this choice for positive counts (row-wise monotone
 scaling cannot change within-row rank order; pinned by test). The port takes
 `n_counts` as a parameter (None → row sums); token order is identical either way.
 
+## Resolved: scGPT 0.2.4 stack — MPS mask op, third env, symbol-keyed vocabulary (2026-12-14)
+
+Findings while wiring the scGPT zero-shot row (`src/scseqfm/models/scgpt.py`,
+`scripts/run_scgpt_zeroshot.py`, `tests/test_scgpt_adapter.py`):
+
+1. **MPS nested-tensor mask op.** scGPT 0.2.4 + torch 2.3.1 raise
+   `NotImplementedError: aten::_nested_tensor_from_mask_left_aligned` on MPS —
+   the op is unimplemented for MPS and `torch.nn.TransformerEncoder` calls it
+   whenever `src_key_padding_mask` is not None. The official
+   `get_batch_cell_embeddings` always passes one (even with zero padding), so
+   this is **not** an adapter deviation — the official path fails identically.
+   The S0 row runs on CPU (deterministic; matches the Geneformer row).
+   `PYTORCH_ENABLE_MPS_FALLBACK=1` is the documented workaround if MPS is ever
+   required.
+2. **Third environment (user-approved 2026-12-11).** scGPT 0.2.4 (PyPI
+   latest) requires scvi-tools<1.0 (the project pins 1.5.3, AGENTS policy 3b)
+   and torchtext 0.18.0 (C extension built against the torch 2.3.x ABI;
+   raises OSError under torch 2.15). Rather than shim site-packages, scGPT
+   gets its own pinned env `.venv-scgpt` (torch 2.3.1 + numpy 2.5.5 +
+   scgpt 0.2.4 + torchtext 0.18.0; rationale + pins in
+   `requirements-scgtxt.txt`, freeze in `requirements-scgtxt.lock.txt`).
+   The env boundary is embeddings only — all evaluation (splits, LogReg,
+   metrics) runs through the deterministic core, exactly like the transfer
+   matrix. Note: the requirements file initially pinned `numpy<2` but the
+   verified env runs numpy 2.5.5 (the pin was over-cautious; corrected to
+   `numpy==2.5.5` to match reality).
+3. **Symbol-keyed vocabulary.** Unlike Geneformer's ENSG-keyed token dictionary,
+   scGPT's `vocab.json` (60,697 entries, symbol-keyed) requires gene symbols —
+   the driver maps the 191 task-space Ensembl IDs → symbols via the committed
+   fixture `tests/golden/scgpt_task_space_symbols.json` (regenerate:
+   `scripts/make_scgpt_symbol_map.py`). Coverage is 191/191 (vs Geneformer's
+   189/191); `vocab_coverage` is pure-JSON so it is testable in the 3.9 venv.
+4. **Determinism needs BOTH global RNGs.** scGPT's `preprocess._digitize`
+   (`side="both"`, the default) breaks quantile-bin-edge ties with
+   `np.random.rand`, and `DataCollator`'s `sampling=True` gene subsample uses
+   `torch.randperm` — the adapter seeds `np.random.seed` AND
+   `torch.manual_seed` before batching (adapter docstring; pinned by test).
+
 ## Resolved: byte-exact float checksums are not cross-platform stable
 
 CI caught that golden tests asserting exact SHA-256 checksums of float64 arrays
@@ -684,5 +752,5 @@ All DOIs verified against Crossref / Europe PMC / NCBI eutils on 2026-12-12.
 
 5. Gayoso A, Lopez R, Xing G, et al. A Python library for probabilistic analysis of single-cell omics data. *Nat Biotechnol* 40(2):163-166 (2022). doi:10.1038/s41587-021-01206-w. — **scvi-tools** (v1.5.3 used here; scVI + totalVI).
 6. Theodoris CV, Xiao L, Chopra A, et al. Transfer learning enables predictions in network biology. *Nature* 618(7965):616-624 (2023). doi:10.1038/s41586-023-06139-9. — **Geneformer** (V2-104M zero-shot row run 2026-12-13; tokenizer ported deterministically — see §"Geneformer V2-104M tokenizer").
-7. Cui H, Wang C, Maan H, Pang K, Luo F, Duan N, Wang B. scGPT: toward building a foundation model for single-cell multi-omics using generative AI. *Nat Methods* 21(8):1470-1480 (2024). doi:10.1038/s41592-024-02201-0. — **scGPT** (planned baseline; not yet run).
+7. Cui H, Wang C, Maan H, Pang K, Luo F, Duan N, Wang B. scGPT: toward building a foundation model for single-cell multi-omics using generative AI. *Nat Methods* 21(8):1470-1480 (2024). doi:10.1038/s41592-024-02201-0. — **scGPT** (zero-shot row run 2026-12-14; frozen `<cls>` 512-d embeddings bit-identical to the official path — see §"First real results").
 8. Domínguez Conde C, Xu C, Jarvis LB, et al. Cross-tissue immune cell analysis reveals tissue-specific features in humans. *Science* 376(6594):eabl5197 (2022). doi:10.1126/science.abl5197. — **CellTypist** (planned baseline; not yet run).
