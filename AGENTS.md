@@ -16,6 +16,23 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
 Rewrite this block **in place** as phases complete (it is the fast path for a
 resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRITUP.md`).
 
+- **Done & pushed (origin/main @ `<hash>`, 2026-12-14):** **Geneformer fine-tune
+  ladder G0–G3 RUN COMPLETE + transcribed** — the user-launched CPU run
+  (~39 min wall, within the ~42-min budget) produced `results/gf_finetune.json`
+  (4 rows × 5 seeds; donor_split test side varies by seed — 436/521/548/648
+  cells, seed 20200208 draws 3 test donors; all splits sum to 2,001, no slice
+  contamination). **G0 reproduces the committed zero-shot row exactly**
+  (0.8183/0.7599/0.0559/0.1313 — two independent drivers agree to 4 decimals).
+  **G3 (full fine-tune) = 0.8517 ± 0.0339 — the project's best RNA-only
+  macro-F1** (scVI 0.827, Geneformer zero-shot 0.818, scGPT 0.749).
+  Pre-registered criteria (GF_FINETUNE_SPEC §6): criterion 2 ("fine-tune helps")
+  **passes** (+3.3 pts over G0, rare recall 0.784 ≥ 0.70); gap-closure
+  **+31.8%** (first positive number in the project); criterion 1 (|G1−G0| ≤
+  0.02) **fails by 0.0024 — recorded verbatim** (plausible cause: classifier
+  recipe, G0 = sklearn LogReg L2 vs G1 = AdamW head; not a feature-extraction
+  failure); criterion 5 tripwire not fired at row means (per-seed note: seed
+  20200208 has the highest ECE on every row). WRITUP gains the G0–G3 table +
+  verdicts; README/AI_USAGE updated.
 - **Done & pushed (origin/main @ `e97763f`, 2026-12-14):** **scGPT zero-shot row (S0)** —
   `src/scseqfm/models/scgpt.py` (frozen `<cls>` 512-d embeddings,
   bit-identical to the official `get_batch_cell_embeddings` path; MPS
@@ -97,14 +114,11 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   Python ≥3.12, CI runs 3.9/3.11). All committed work pushed to origin
   (2026-12-12, user decision). (2) ~~Geneformer embedding row~~ **Done
   2026-12-13** (zero-shot row run + committed; 0.818 ± 0.038 in WRITUP);
-  the Geneformer light fine-tune ladder is **implemented + test-pinned +
-  calibrated** (17 tests; `scripts/calibrate_gf.py` → budget ~42 min, and the
-  pre-registered spec §9 MPS-drift rule fired → **the real run uses
-  `--device cpu`**; two MPS bugs fixed + regression-tested: SDPA-has-no-
-  dropout-on-MPS → `attn_implementation="eager"`, and MPS-has-no-float64 →
-  `.detach().cpu().to(torch.float64)`; see WRITUP failure cases); remaining
-  foundation-model work: the **user-launched G0–G3 ladder run** (scGPT
-  zero-shot done 2026-12-14 — see bullet above). (3) CAR-T stretch
+  ~~the user-launched G0–G3 ladder run~~ **Done 2026-12-13** (transcribed
+  this session; G3 = 0.852 — the project's best RNA-only number; criterion-1
+  narrow fail recorded verbatim); scGPT zero-shot done 2026-12-14. Remaining
+  foundation-model work: none pending — the researcher may still chase the G1
+  head recipe (criterion-1 fail, 0.0024 over) if desired. (3) CAR-T stretch
   (GSE151511 ingest + donor/response mapping).
 - **Done (2026-12-12, assistant session):** WRITUP Citation section completed —
   all 8 citations verified against Crossref/Europe PMC/NCBI eutils (Hao 2021

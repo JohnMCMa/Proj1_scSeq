@@ -89,6 +89,70 @@ row therefore runs on CPU (deterministic, matching the Geneformer row).
 `PYTORCH_ENABLE_MPS_FALLBACK=1` is the documented workaround if MPS is ever
 required.
 
+### Geneformer fine-tune ladder G0–G3 (run 2026-12-13): golden subset, donor-held-out — FINAL 5-seed mean ± std
+
+User-launched CPU run (`scripts/run_gf_finetune.py --rows all --seeds 5
+--device cpu`, 21:24–22:03, ~39 min wall — within the ~42-min budget;
+device=cpu per the pre-registered MPS-drift rule, GF_FINETUNE_SPEC §7). Same
+2,001-cell fixture, same 5 donor-split seeds, identical metrics as the
+headline. G0 is the zero-shot control; G1–G3 are the freeze ladder (head /
+last-4-layer partial / full).
+
+| Row | Variant | Macro-F1 | Rare-type recall | ECE | Brier |
+|-----|---------|----------|------------------|-----|-------|
+| G0 | zero-shot frozen + LogReg (control) | 0.818 ± 0.038 | 0.760 ± 0.084 | 0.056 ± 0.011 | 0.131 ± 0.021 |
+| G1 | frozen backbone + trained linear head | 0.796 ± 0.020 | 0.704 ± 0.056 | 0.072 ± 0.012 | 0.162 ± 0.022 |
+| G2 | last-4-layer partial fine-tune + head | **0.829 ± 0.018** | 0.782 ± 0.028 | 0.080 ± 0.014 | 0.120 ± 0.018 |
+| G3 | full fine-tune + head | **0.852 ± 0.034** | 0.784 ± 0.043 | 0.091 ± 0.034 | 0.109 ± 0.036 |
+
+**G0 reproduces the committed zero-shot row exactly** (0.8183/0.7599/0.0559/
+0.1313 vs the headline table's 0.818/0.760/0.056/0.131) — two independent
+drivers (`run_evaluation.py`'s Geneformer path vs `run_gf_finetune.py`) agree
+to four decimals: harness + CPU determinism confirmed. The 20200210/20200212
+seed collision (same P3+P6 pair) appears again, identically on every row.
+
+**Pre-registered criteria verdicts (GF_FINETUNE_SPEC §6; goalposts did not
+move):**
+
+1. **Machinery control |G1 − G0| ≤ 0.02 — FAILED by 0.0024** (|0.7959 −
+   0.8183| = 0.0224). Recorded verbatim per pre-registration. Mechanical
+   observation: G1 is worse than G0 on all four metrics (F1, rare recall, ECE,
+   Brier) — consistent with a classifier-recipe difference (G0 = sklearn LogReg
+   default L2, C=1.0; G1 = AdamW-trained head on 1,565 cells, under-
+   regularized), not a feature-extraction failure (the frozen features are
+   identical by construction). Whether to chase the head recipe is the
+   researcher's call; the criterion fail is recorded, not waved through.
+2. **"Fine-tune helps" (G3 ≥ G0 + 0.02, rare-type recall ≥ 0.70) — PASSED.**
+   G3 = 0.8517 ≥ 0.8383; rare-type recall 0.784 ≥ 0.70. G3 − G0 = **+3.3
+   points**.
+3. **Negative-result clause — not triggered** (criterion 2 passed).
+4. **Gap-closure fraction = +31.8%** ((0.8517 − 0.818)/(0.924 − 0.818)) —
+   the first *positive* gap-closure number in the project (the scVI ladder was
+   −17.2%). G3 = 0.852 is the best RNA-only macro-F1 recorded so far (scVI
+   0.827, Geneformer zero-shot 0.818, scGPT 0.749).
+5. **Calibration tripwire (ECE > 0.11 or Brier > 0.26) — not fired at row
+   means.** Per-seed note: seed 20200208 (the 3-test-donor split, 648 test
+   cells) has the highest ECE on every row (0.067/0.076/0.105/0.154 for
+   G0–G3); G3's mean ECE (0.091) stays under the tripwire.
+
+**Mechanical observations.** ECE rises monotonically along the ladder
+(0.056 → 0.072 → 0.080 → 0.091) while G3's Brier is the best of the four
+(0.109) — fine-tuning buys F1 at the cost of confidence calibration (a known
+small-data fine-tune effect: 1,565 cells / 104 M params), not a bug. G2
+(partial, last 4 layers) = 0.829 sits +0.002 above the scVI anchor 0.827 —
+within seed noise (σ 0.018); the first fine-tune variant to touch the
+from-scratch anchor, but not a clear win. All splits sum to 2,001 (no slice
+contamination; the driver's guard was not needed). Split-size note:
+`donor_split`'s test side varies by seed (436/521/548/648 cells over the
+five seeds; seed 20200208 draws 3 test donors) because donor sizes vary
+172–349 and the greedy fill stops at the ≥400-cell target — the
+"1,565 / 436 per seed" phrasing in earlier planning docs was an
+over-generalization from `eval_subset.json`'s single recorded split
+(corrected there and in GF_FINETUNE_SPEC/FINETUNE_PLAN/AI_USAGE on
+2026-12-14).
+
+**Narrative: TODO (researcher).**
+
 ### Cross-study transfer — locked datasets
 
 Two RNA-only collections locked (SHA-256 verified against `data/raw/`):
@@ -370,7 +434,7 @@ or float64-grade ones on float32 outputs.
 
 Status-tagged 2026-12-12 (the original template list; two items are now addressed by standing policy and are kept below for the record):
 
-> - ~~**Geneformer tokenization requires rank-encoded inputs; raw counts must be converted before embedding.**~~ **Addressed (2026-12-13):** deterministic rank-encoding port landed (`src/scseqfm/tokenize.py`, bit-identical to the official tokenizer on the golden fixture); the zero-shot embedding row is run (0.818 ± 0.038, table above). Remaining Geneformer work: the light fine-tune ladder — **implemented + test-pinned + calibrated 2026-12-13 (`docs/GF_FINETUNE_SPEC.md`, `scripts/run_gf_finetune.py`, `scripts/calibrate_gf.py`; budget ~42 min, device=cpu per the pre-registered MPS-drift rule; execution user-gated)** — and scGPT.
+> - ~~**Geneformer tokenization requires rank-encoded inputs; raw counts must be converted before embedding.**~~ **Addressed (2026-12-13):** deterministic rank-encoding port landed (`src/scseqfm/tokenize.py`, bit-identical to the official tokenizer on the golden fixture); the zero-shot embedding row is run (0.818 ± 0.038, table above). The light fine-tune ladder **is run** (2026-12-13, user-launched CPU; G3 = 0.852 ± 0.034 — see §"Geneformer fine-tune ladder G0–G3"); scGPT zero-shot is run (0.749 ± 0.025, 2026-12-14). Remaining: the researcher's narrative for both.
 > - **hg19 → GRCh38 harmonization will drop some genes on GSE151511; audit which key markers survive.** (pending — CAR-T stretch not started; the N-gene audit belongs to that work)
 > - **totalVI full-corpus (161,764 cells) training time on MPS is unmeasured.** The 2,001-cell from-scratch run took 124 s (R0b); Q4's in-Hao pretrain is the real test. Consider CPU/cloud GPU if the extrapolation is unacceptable. (partially addressed — P0 calibration done 2026-12-10)
 > - ~~Rare-cell-type recall is sensitive to split seed; report mean ± std over 5 seeds.~~ **Addressed:** every results table now reports 5-seed mean ± std (seed policy; `scripts/run_evaluation.py --seeds 5`, `run_transfer.py --seeds 5`).
@@ -751,6 +815,6 @@ All DOIs verified against Crossref / Europe PMC / NCBI eutils on 2026-12-12.
 **Methods / software**
 
 5. Gayoso A, Lopez R, Xing G, et al. A Python library for probabilistic analysis of single-cell omics data. *Nat Biotechnol* 40(2):163-166 (2022). doi:10.1038/s41587-021-01206-w. — **scvi-tools** (v1.5.3 used here; scVI + totalVI).
-6. Theodoris CV, Xiao L, Chopra A, et al. Transfer learning enables predictions in network biology. *Nature* 618(7965):616-624 (2023). doi:10.1038/s41586-023-06139-9. — **Geneformer** (V2-104M zero-shot row run 2026-12-13; tokenizer ported deterministically — see §"Geneformer V2-104M tokenizer").
+6. Theodoris CV, Xiao L, Chopra A, et al. Transfer learning enables predictions in network biology. *Nature* 618(7965):616-624 (2023). doi:10.1038/s41586-023-06139-9. — **Geneformer** (V2-104M zero-shot row run 2026-12-13; fine-tune ladder G0–G3 run 2026-12-13 — G3 = 0.852, the project's best RNA-only macro-F1; tokenizer ported deterministically — see §"Geneformer V2-104M tokenizer").
 7. Cui H, Wang C, Maan H, Pang K, Luo F, Duan N, Wang B. scGPT: toward building a foundation model for single-cell multi-omics using generative AI. *Nat Methods* 21(8):1470-1480 (2024). doi:10.1038/s41592-024-02201-0. — **scGPT** (zero-shot row run 2026-12-14; frozen `<cls>` 512-d embeddings bit-identical to the official path — see §"First real results").
 8. Domínguez Conde C, Xu C, Jarvis LB, et al. Cross-tissue immune cell analysis reveals tissue-specific features in humans. *Science* 376(6594):eabl5197 (2022). doi:10.1126/science.abl5197. — **CellTypist** (planned baseline; not yet run).

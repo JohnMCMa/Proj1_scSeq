@@ -1,6 +1,6 @@
 # Geneformer light fine-tune ladder — spec v1 (2026-12-13)
 
-Status: **v1.1 — calibration done (2026-12-13); execution pending (user-launched).**
+Status: **v1.2 — calibration done + execution done (2026-12-13, user-launched CPU); results transcribed in WRITUP §"Geneformer fine-tune ladder G0–G3".**
 This spec answers the
 project's headline question for the foundation-model arm: how much
 protein-defined immune structure does a *lightly fine-tuned* RNA-only
@@ -15,8 +15,8 @@ plan's style: **G0–G3**.
 
 All from the 5-seed golden-subset donor-held-out harness
 (`scripts/run_evaluation.py`, seeds 20200208–20200212,
-`donor_split(test_fraction=0.2)` → 6 train / 2 test donors, 1,565 / 436
-cells; `results/eval_subset.json`):
+`donor_split(test_fraction=0.2)` → donor-held-out; the test side varies by
+seed — 436–648 cells; `results/eval_subset.json`):
 
 | Row | Model | Modality | Macro-F1 | Rare recall | ECE | Brier |
 |-----|-------|----------|----------|-------------|-----|-------|
@@ -76,8 +76,9 @@ abstention-as-error convention, decision 2026-12-11).
 ### 2.3 Splits
 
 `donor_split(test_fraction=0.2, seed=SEED+s)` per seed — byte-identical to the
-headline harness splits (no donor leakage; 6 train / 2 test donors, 1,565 / 436
-cells on the golden fixture). The driver re-uses `scripts/run_evaluation.py`'s
+headline harness splits (no donor leakage; the test side varies by seed —
+436–648 cells on the golden fixture, because donor sizes vary 172–349 and the
+greedy fill targets ≥400 test cells). The driver re-uses `scripts/run_evaluation.py`'s
 `donor_split` + `evaluate_classifier` imports so the rows land in the same
 table as 0.818 / 0.827 / 0.924 by construction.
 

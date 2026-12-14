@@ -49,8 +49,10 @@ from scseqfm.models.geneformer import GeneformerAdapter  # noqa: E402
 from run_gf_finetune import load_data  # noqa: E402
 
 # Real-run train cells per seed (golden fixture, donor_split test_fraction=0.2:
-# 6 train / 2 test donors -> 1,565 train cells; the driver records n_train per
-# seed, so a fixture change shows up as a mismatch here, not silently).
+# the test side varies by seed — 436–648 test cells; 1,565 is the largest train
+# split (seeds 20200210/20200212). This constant is a scaling reference for the
+# tiny calibration run, not an assertion; the driver records n_train per seed,
+# so a fixture change shows up as a mismatch here, not silently).
 REAL_TRAIN_CELLS = 1565
 REAL_SEEDS = 5
 REAL_ROWS = ("G1", "G2", "G3")

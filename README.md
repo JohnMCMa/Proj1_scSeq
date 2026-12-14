@@ -26,14 +26,16 @@ researcher's — see the WRITUP placeholder.
 
 ## Limitations
 
-- **Headline RNA-only arm is scVI; Geneformer + scGPT zero-shot have first rows (2026-12-13/14).**
+- **Headline RNA-only arm is scVI; the Geneformer fine-tune ladder now beats it (2026-12-13).**
   The headline comparison is scVI (RNA-only VAE) vs totalVI; the Geneformer V2-104M
   zero-shot embedding row (0.818 ± 0.038 macro-F1, 5 seeds) and the scGPT zero-shot
   row (0.749 ± 0.025 macro-F1, 5 seeds, CPU — the MPS nested-tensor mask op is
-  unimplemented on MPS) are run and recorded in `docs/WRITUP.md` — the scientific
-  narrative is the researcher's. The Geneformer light fine-tune ladder (G0–G3) is
-  **implemented + calibrated** (budget ~42 min, CPU; `docs/GF_FINETUNE_SPEC.md`),
-  execution pending.
+  unimplemented on MPS) are run and recorded in `docs/WRITUP.md`. The user-launched
+  **Geneformer fine-tune ladder G0–G3 is run** (CPU, ~39 min): **G3 (full fine-tune)
+  = 0.852 ± 0.034 — the project's best RNA-only macro-F1** (scVI 0.827, Geneformer
+  zero-shot 0.818, scGPT 0.749); criterion 2 ("fine-tune helps") passes; gap-closure
+  +31.8% (first positive number in the project); criterion 1 (|G1−G0| ≤ 0.02) fails
+  by 0.0024 — recorded verbatim. The scientific narrative is the researcher's.
 - **Cross-study transfer run + transcribed (2026-12-11), but the scVI arm is a negative
   result.** The R0a–R12 row matrix is in [`docs/TRANSFER_RESULTS.md`](docs/TRANSFER_RESULTS.md);
   no scVI fine-tune variant beats its from-scratch anchor (Q1 = "no"). The Q1–Q5 scientific
@@ -55,9 +57,9 @@ researcher's — see the WRITUP placeholder.
 
 ## What this does
 
-Evaluates how much **protein-defined immune cell structure** an **RNA-only embedding** recovers, compared with **totalVI** (which uses both RNA + ADT). The headline RNA-only arms so far: **scVI** (RNA-only VAE), **Geneformer V2-104M zero-shot** (first row 2026-12-13) and **scGPT zero-shot** (first row 2026-12-14); the Geneformer light fine-tune ladder (G0–G3) is **implemented + calibrated** (`docs/GF_FINETUNE_SPEC.md`), execution pending. Key questions:
+Evaluates how much **protein-defined immune cell structure** an **RNA-only embedding** recovers, compared with **totalVI** (which uses both RNA + ADT). The headline RNA-only arms so far: **scVI** (RNA-only VAE), **Geneformer V2-104M zero-shot** (first row 2026-12-13) and **scGPT zero-shot** (first row 2026-12-14); the Geneformer light fine-tune ladder (G0–G3) is **run** (2026-12-13; G3 = 0.852, the best RNA-only number so far — `docs/GF_FINETUNE_SPEC.md`, WRITUP §"Geneformer fine-tune ladder"). Key questions:
 
-1. Can RNA-only embeddings recover CD4/CD8, naive/memory, NK, B-cell labels gated from protein? (scVI + Geneformer + scGPT zero-shot run; Geneformer fine-tune calibrated, pending.)
+1. Can RNA-only embeddings recover CD4/CD8, naive/memory, NK, B-cell labels gated from protein? (scVI + Geneformer + scGPT zero-shot run; Geneformer fine-tune ladder run — G3 = 0.852.)
 2. How much better/worse is this vs totalVI's multimodal latent space?
 3. Does the embedding transfer across studies (CELLxGENE → Hao 2021)?
 4. Can embedding-derived cell states in CAR-T products (GSE151511) relate to clinical response?
@@ -98,7 +100,7 @@ python3.12 -m venv .venv-ml && ./.venv-ml/bin/pip install -e ".[dev]" scvi-tools
 # 4. Cross-study transfer row matrix (long; user-launched — see AGENTS.md)
 ./.venv-ml/bin/python scripts/run_transfer.py --rows all --seeds 5 --device mps
 
-# 5. Geneformer fine-tune ladder G0–G3 (~42 min on CPU; user-launched)
+# 5. Geneformer fine-tune ladder G0–G3 (~42 min on CPU; run 2026-12-13)
 ./.venv-ml/bin/python scripts/run_gf_finetune.py --seeds 5 --device cpu
 ```
 
@@ -118,7 +120,7 @@ src/scseqfm/
   data.py          # dataset manifest loader + checksum verification
   config.py        # project-wide constants (SEED, POSTERIOR_THRESHOLD)
   models/vi.py     # SCVI/totalVI adapter (scvi-tools)
-  models/geneformer.py  # Geneformer V2-104M adapter (zero-shot + G0–G3 fine-tune ladder); scGPT planned
+  models/geneformer.py  # Geneformer V2-104M adapter (zero-shot + G0–G3 fine-tune ladder); models/scgpt.py (zero-shot)
   tokenize.py       # deterministic port of the official Geneformer tokenizer (rank encoding)
 
 tests/
@@ -144,7 +146,7 @@ docs/                                      # AI_USAGE.md, DATA.md, WRITUP.md, FI
 - **Splits:** donor-grouped (no donor leakage) + leave-one-study-out (no batch leakage). See `src/scseqfm/splits.py`.
 - **Metrics:** macro-F1, rare-type recall (support ≤ 50), expected calibration error, Brier score. See `src/scseqfm/metrics.py`.
 - **Baselines (implemented):** scVI/totalVI latent + logistic regression (`src/scseqfm/models/vi.py`); GMM protein gating (`src/scseqfm/gating.py`). CellTypist marker classifier is planned, not yet implemented.
-- **Foundation models:** Geneformer V2-104M **zero-shot embedding row is implemented and first-run** (0.818 ± 0.038 macro-F1, 5 seeds — `src/scseqfm/models/geneformer.py`, deterministic on CPU); the light fine-tune ladder (G0–G3) is **implemented + calibrated** (budget ~42 min, CPU — `scripts/run_gf_finetune.py`, `docs/GF_FINETUNE_SPEC.md`), execution pending; scGPT zero-shot remains planned — see `docs/FINETUNE_PLAN.md`.
+- **Foundation models:** Geneformer V2-104M **zero-shot row run** (0.818 ± 0.038 macro-F1, 5 seeds — `src/scseqfm/models/geneformer.py`, deterministic on CPU) and the **fine-tune ladder G0–G3 run** (2026-12-13, user-launched CPU ~39 min: G3 = 0.852 ± 0.034, the project's best RNA-only macro-F1 — `scripts/run_gf_finetune.py`, `docs/GF_FINETUNE_SPEC.md`, WRITUP §"Geneformer fine-tune ladder"); **scGPT zero-shot row run** (0.749 ± 0.025, 2026-12-14, CPU-only — `src/scseqfm/models/scgpt.py`) — see `docs/FINETUNE_PLAN.md`.
 - **Harmonization:** all datasets mapped to Ensembl IDs via one table; shared gene space reported; key immunology markers audited for dropout.
 
 ## CI

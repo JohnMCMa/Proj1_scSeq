@@ -210,7 +210,8 @@ the row is scale, not leakage-freedom); the strict 6-donor variant is the clean 
 
 Target = Hao golden subset (`tests/golden/hao_subset_ci.h5ad`: 2,001 cells, 8 donors);
 labels = author `celltype.l1`; donors = `donor_id`. `donor_split(test_fraction=0.2,
-seed=SEED+s)` → 6 train / 2 test donors, 1,565 / 436 cells. Metrics: macro-F1,
+seed=SEED+s)` → donor-held-out; the test side varies by seed (436–648 cells;
+donor sizes vary 172–349, greedy fill to a ≥400-cell target). Metrics: macro-F1,
 rare-type recall (support ≤ 50), ECE, Brier; 5 seeds; mean ± std. The transfer rows
 therefore land in the *same table* as the 0.827 / 0.924 controls with the same cells
 and split — any delta is attributable to the reference, nothing else.
