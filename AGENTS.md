@@ -16,6 +16,26 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
 Rewrite this block **in place** as phases complete (it is the fast path for a
 resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRITUP.md`).
 
+- **Done (2026-12-14 session): CAR-T stretch driver** —
+  `scripts/run_car_t_stretch.py` + `tests/test_car_t_stretch.py` (17 tests;
+  the five `data/curated`-dependent ones skip in CI). Per-sample scVI
+  (`.venv-ml`) embeddings of the 24 GSE151511 infusion products → KMeans
+  cytotoxic/exhausted state annotation (`STATE_PANELS`, argmax posterior +
+  abstention floor) → CR-vs-PD association (two-sided Mann–Whitney U + Holm
+  step-down) + descriptive histology table; reads the committed sample→response
+  mapping, Ensembl gene space (`car_t_ensembl`: overlap/g1/full), harness
+  discipline (seed 20200208, crash-safe resumable JSON, `--dry-run`,
+  deterministic KMeans). **CI-safety bug found + fixed this session:**
+  `car_t_ensembl()` validated its `space` arg *after* reading
+  `data/curated/.../ac01.h5ad`, so the ungated rejects-unknown-space test would
+  have raised `FileNotFoundError` (not `ValueError`) on the CI runners (no
+  `data/curated`, gitignored); fail-fast validation added ahead of any I/O,
+  verified by simulating the CI condition (data/curated hidden → 12 passed / 5
+  skipped, then restored 32→32 files). scipy needed by `mannwhitney_report` is
+  already an implicit dep (the dev extra's scanpy pulls scipy>=1.8). Suites
+  green: `.venv` 191 passed/13 skipped; `.venv-ml` 258 passed/9 skipped;
+  `.venv-scgpt` 200 passed/4 skipped. **The real 24-sample run remains
+  user-gated** (memory separation); pre-flight = `--dry-run` + a CPU smoke.
 - **Done & pushed (2026-12-14): CAR-T stretch groundwork** — extracted the
   sample→response mapping from the GEO sample characteristics (fields
   `3mo pet/ct` + `histology`) and committed it as
@@ -131,8 +151,12 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   foundation-model work: none pending — the researcher may still chase the G1
   head recipe (criterion-1 fail, 0.0024 over) if desired. (3) CAR-T stretch —
   **mapping done 2026-12-14** (`data/manifests/car_t_gse151511_samples.csv`;
-  ingest already complete since 2026-12-09); remaining: hg19→GRCh38 audit +
-  embedding + response association.
+  ingest already complete since 2026-12-09); **driver done 2026-12-14**
+  (`scripts/run_car_t_stretch.py`: per-sample scVI embedding → KMeans state
+  annotation → CR-vs-PD MWU/Holm association; see the top bullet). Remaining:
+  the user-gated 24-sample run + the hg19→GRCh38 gene-space audit (the driver
+  resolves the space by Ensembl ID, which is build-independent; the coordinate
+  liftover question is the researcher's).
 - **Done (2026-12-12, assistant session):** WRITUP Citation section completed —
   all 8 citations verified against Crossref/Europe PMC/NCBI eutils (Hao 2021
   *Cell* 184(13):3573-3587.e29; Eryilmaz 2026 *JCI Insight* 11(4); Fachrul 2026
