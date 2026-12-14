@@ -16,7 +16,7 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
 Rewrite this block **in place** as phases complete (it is the fast path for a
 resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRITUP.md`).
 
-- **Done & pushed (origin/main @ `<hash>`, 2026-12-14):** **Geneformer fine-tune
+- **Done & pushed (origin/main @ `182bf99`, 2026-12-14):** **Geneformer fine-tune
   ladder G0–G3 RUN COMPLETE + transcribed** — the user-launched CPU run
   (~39 min wall, within the ~42-min budget) produced `results/gf_finetune.json`
   (4 rows × 5 seeds; donor_split test side varies by seed — 436/521/548/648
