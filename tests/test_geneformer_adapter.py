@@ -61,8 +61,11 @@ class TestGeneformerInterface:
         with pytest.raises(RuntimeError):
             ad.embed(counts, var_names=gene_ids)
 
-    def test_fine_tune_raises(self):
-        with pytest.raises(NotImplementedError):
+    def test_fine_tune_kwarg_removed(self):
+        # The fine_tune constructor placeholder is gone (2026-12-11): the
+        # finetune() method is the API (docs/GF_FINETUNE_SPEC.md). Passing the
+        # old kwarg must fail loudly, not be silently ignored.
+        with pytest.raises(TypeError):
             GeneformerAdapter(fine_tune=True)
 
     def test_cls_pooling_requires_special_tokens(self):
@@ -74,8 +77,11 @@ class TestGeneformerInterface:
             GeneformerAdapter(pooling="median")
 
     def test_predict_proba_raises(self, counts, gene_ids):
+        # The G1-G3 contract: predict_proba requires finetune() first (the G0
+        # frozen-probe row uses fit()+embed()+LogReg instead). Raises before
+        # any model load (no torch/weights needed for this contract).
         ad = GeneformerAdapter()
-        with pytest.raises(NotImplementedError):
+        with pytest.raises(RuntimeError, match="finetune"):
             ad.predict_proba(counts, var_names=gene_ids)
 
     def test_default_seed_is_project_seed(self):

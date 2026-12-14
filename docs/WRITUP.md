@@ -300,11 +300,47 @@ Two repo-hygiene bugs found while committing the Geneformer adapter:
    two-environment policy (AGENTS §3b) needs BOTH venv directories ignored —
    a new environment silently leaks without it.
 
+### Resolved (2026-12-13): the V2-104M checkpoint ships no pooler weights — and unused parameters never move under fine-tuning
+
+Two facts about the Geneformer V2-104M stack, found while pinning the
+fine-tune ladder (`tests/test_geneformer_finetune.py`):
+
+1. **The checkpoint has no pooler weights.** Loading the HF snapshot
+   (`ctheodoris/Geneformer-V2-104M`) reports `pooler.dense.weight` /
+   `pooler.dense.bias` as MISSING → freshly initialized. Harmless for this
+   adapter (the mean-pooling path never touches the pooler — `_forward_pool`
+   reads `last_hidden_state`, and `BertModel.forward`'s `pooler_output` is
+   computed then discarded), but anyone auditing "which weights came from the
+   checkpoint" must know the pooler is synthetic here.
+2. **AdamW skips gradient-less parameters, so the "full" variant moves 197 of
+   199.** The pooler params are trainable (`requires_grad=True` under
+   variant="full") but are not in the loss's computation graph → their `.grad`
+   stays None → AdamW never touches them (even with `weight_decay > 0`,
+   decoupled weight decay is applied inside the grad-present step loop). The
+   contract test originally asserted "AdamW updates every trainable parameter
+   every step, so full must move all of them" — false for unused params. The
+   test now pins the real contract: the unmoved set is **exactly**
+   `{pooler.dense.weight, pooler.dense.bias}`; every loss-touched param moves.
+
+### Resolved (2026-12-13): float32 softmax row-sums — test tolerances must be precision-appropriate
+
+`GeneformerAdapter.predict_proba` runs `torch.softmax` in the model's float32
+dtype, so the row sums deviate from 1.0 by ~1 float32 eps (1.19e-7; observed
+8.9e-08–1.04e-07 on the 4-class tiny fixture). The new tests asserted
+`atol=1e-9` — a float64-grade tolerance that is unachievable for a float32
+pipeline (and `assert_allclose`'s default `rtol=1e-7` puts the effective
+tolerance for values near 1.0 at ~1e-7, right at the float32 eps boundary —
+one variant squeaked under, the next failed). Fix: the two probability tests
+use `atol=1e-6` (still catches real normalization bugs by orders of
+magnitude). Same family as the LAPACK-ULP failure case above: precision-
+dependent assertions need precision-appropriate tolerances, never exact-byte
+or float64-grade ones on float32 outputs.
+
 ### Open (genuine, not yet resolved)
 
 Status-tagged 2026-12-12 (the original template list; two items are now addressed by standing policy and are kept below for the record):
 
-> - ~~**Geneformer tokenization requires rank-encoded inputs; raw counts must be converted before embedding.**~~ **Addressed (2026-12-13):** deterministic rank-encoding port landed (`src/scseqfm/tokenize.py`, bit-identical to the official tokenizer on the golden fixture); the zero-shot embedding row is run (0.818 ± 0.038, table above). Remaining Geneformer work: the light fine-tune ladder (FINETUNE_PLAN) and scGPT.
+> - ~~**Geneformer tokenization requires rank-encoded inputs; raw counts must be converted before embedding.**~~ **Addressed (2026-12-13):** deterministic rank-encoding port landed (`src/scseqfm/tokenize.py`, bit-identical to the official tokenizer on the golden fixture); the zero-shot embedding row is run (0.818 ± 0.038, table above). Remaining Geneformer work: the light fine-tune ladder — **implemented + test-pinned 2026-12-13 (`docs/GF_FINETUNE_SPEC.md`, `scripts/run_gf_finetune.py`; execution user-gated)** — and scGPT.
 > - **hg19 → GRCh38 harmonization will drop some genes on GSE151511; audit which key markers survive.** (pending — CAR-T stretch not started; the N-gene audit belongs to that work)
 > - **totalVI full-corpus (161,764 cells) training time on MPS is unmeasured.** The 2,001-cell from-scratch run took 124 s (R0b); Q4's in-Hao pretrain is the real test. Consider CPU/cloud GPU if the extrapolation is unacceptable. (partially addressed — P0 calibration done 2026-12-10)
 > - ~~Rare-cell-type recall is sensitive to split seed; report mean ± std over 5 seeds.~~ **Addressed:** every results table now reports 5-seed mean ± std (seed policy; `scripts/run_evaluation.py --seeds 5`, `run_transfer.py --seeds 5`).

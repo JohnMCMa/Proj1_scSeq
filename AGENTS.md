@@ -73,9 +73,10 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   Python ≥3.12, CI runs 3.9/3.11). All committed work pushed to origin
   (2026-12-12, user decision). (2) ~~Geneformer embedding row~~ **Done
   2026-12-13** (zero-shot row run + committed; 0.818 ± 0.038 in WRITUP);
-  remaining foundation-model work: the Geneformer light fine-tune ladder +
-  scGPT zero-shot. (3) CAR-T stretch (GSE151511 ingest + donor/response
-  mapping).
+  the Geneformer light fine-tune ladder is **implemented + test-pinned**
+  (this checkpoint, uncommitted); remaining foundation-model work: the
+  user-launched G0–G3 ladder run + scGPT zero-shot. (3) CAR-T stretch
+  (GSE151511 ingest + donor/response mapping).
 - **Done (2026-12-12, assistant session):** WRITUP Citation section completed —
   all 8 citations verified against Crossref/Europe PMC/NCBI eutils (Hao 2021
   *Cell* 184(13):3573-3587.e29; Eryilmaz 2026 *JCI Insight* 11(4); Fachrul 2026
@@ -121,6 +122,31 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   under `src/scseqfm/models/`), `.venv-ml/` added + the 39 leaked venv files
   untracked (`git rm -r --cached`; working tree untouched). Suites green:
   `.venv` 170 passed/3 skipped; `.venv-ml` 220 passed.
+- **Done (2026-12-13, assistant session): Geneformer fine-tune ladder (G1–G3)
+  — implemented + test-pinned, execution user-gated** —
+  `src/scseqfm/models/geneformer.py` gains `finetune()` (the freeze ladder:
+  "head" = frozen eval-mode backbone + cached frozen features + trained linear
+  head; "partial" = last `n_layers` transformer layers + head; "full" =
+  everything; shared recipe AdamW / weight_decay=0.01 / epochs=10 /
+  batch_size=32, per-epoch seeded shuffle via `torch.Generator`) and
+  `predict_proba()` (columns = sorted training labels, exposed as
+  `finetune_classes`; RuntimeError before finetune); the `fine_tune=True`
+  NotImplementedError stub is removed. New `scripts/run_gf_finetune.py` driver
+  (G0–G3 × 5 seeds, crash-safe resumable JSON, `--dry-run` verified,
+  slice-contamination guard reusing the transfer-driver lesson) +
+  `tests/test_geneformer_finetune.py` (15 tests, transformers+torch-gated →
+  `.venv-ml`) + `docs/GF_FINETUNE_SPEC.md` (row matrix, freeze ladder,
+  determinism protocol, pre-registered criteria; budget table pending
+  calibration). **Two test-spec bugs found + fixed:** (1) the softmax row-sum
+  assertion used `atol=1e-9` — unachievable for a float32 pipeline (eps
+  1.19e-7); relaxed to `atol=1e-6`; (2) "full moves every named parameter"
+  is false — the V2-104M checkpoint ships **no pooler weights** and the
+  pooler is not in the loss's computation graph (grad=None → AdamW skips), so
+  the unmoved set is exactly `{pooler.dense.weight, pooler.dense.bias}`; the
+  test now pins that contract. Both documented in WRITUP §"Failure cases".
+  Suites green: `.venv` 170 passed/4 skipped; `.venv-ml` 235 passed.
+  **Next: calibration + the user-launched G0–G3 run** (compute decision;
+  spec §8 runbook).
 - **Do not re-derive:** F1 ≡ F0 (plan §4.2/Appendix A; the harness records the
   real-data max diff per R2/R8); scvi-tools 1.5.3 transfer-API semantics
   (`vi.py` docstring + `tests/test_models_vi_transfer.py`); **totalVI is
@@ -133,7 +159,12 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   R6/R7 zero-shot rows intentionally zero-pad ~15.4–15.8 k G3 genes
   (ratio_of_reference ≈ 56% — plan §6 documents this; the <80% warning is
   expected, not a failure); G1 = the 191 RNA genes of `tests/golden/
-  hao_subset_ci.h5ad` (the committed artifact that defines the task space).
+  hao_subset_ci.h5ad` (the committed artifact that defines the task space);
+  the V2-104M checkpoint ships **no pooler weights** and unused parameters
+  never move under finetune (grad=None → AdamW skips — the "full" variant
+  moves 197/199; pinned by `test_geneformer_finetune.py`, WRITUP §"Failure
+  cases"); float32 softmax row sums need `atol=1e-6`, never 1e-9 (same WRITUP
+  section; precision-appropriate tolerances, AGENTS §2).
 
 ## Standing policies
 
