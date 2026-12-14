@@ -73,10 +73,14 @@ resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRI
   Python ≥3.12, CI runs 3.9/3.11). All committed work pushed to origin
   (2026-12-12, user decision). (2) ~~Geneformer embedding row~~ **Done
   2026-12-13** (zero-shot row run + committed; 0.818 ± 0.038 in WRITUP);
-  the Geneformer light fine-tune ladder is **implemented + test-pinned**
-  (this checkpoint, uncommitted); remaining foundation-model work: the
-  user-launched G0–G3 ladder run + scGPT zero-shot. (3) CAR-T stretch
-  (GSE151511 ingest + donor/response mapping).
+  the Geneformer light fine-tune ladder is **implemented + test-pinned +
+  calibrated** (17 tests; `scripts/calibrate_gf.py` → budget ~42 min, and the
+  pre-registered spec §9 MPS-drift rule fired → **the real run uses
+  `--device cpu`**; two MPS bugs fixed + regression-tested: SDPA-has-no-
+  dropout-on-MPS → `attn_implementation="eager"`, and MPS-has-no-float64 →
+  `.detach().cpu().to(torch.float64)`; see WRITUP failure cases); remaining
+  foundation-model work: the **user-launched G0–G3 ladder run** + scGPT
+  zero-shot. (3) CAR-T stretch (GSE151511 ingest + donor/response mapping).
 - **Done (2026-12-12, assistant session):** WRITUP Citation section completed —
   all 8 citations verified against Crossref/Europe PMC/NCBI eutils (Hao 2021
   *Cell* 184(13):3573-3587.e29; Eryilmaz 2026 *JCI Insight* 11(4); Fachrul 2026

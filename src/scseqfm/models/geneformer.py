@@ -191,7 +191,16 @@ class GeneformerAdapter:
         self._torch = torch
         if self._model is None:
             ckpt = self.checkpoint if self.checkpoint is not None else DEFAULT_CHECKPOINT
-            self._model = AutoModel.from_pretrained(str(ckpt)).to(self.device)
+            # MPS: torch's SDPA backend raises NotImplementedError on attention
+            # dropout ("scaled_dot_product_attention for MPS does not support
+            # dropout") — the G2/G3 train-mode forwards need dropout, so MPS
+            # must use the eager attention path. CPU keeps the default (SDPA),
+            # which supports dropout and matches the committed 0.818 zero-shot
+            # row's kernel. (WRITUP failure case, 2026-12-13 calibration.)
+            attn = "eager" if str(self.device).startswith("mps") else None
+            self._model = AutoModel.from_pretrained(
+                str(ckpt), attn_implementation=attn
+            ).to(self.device)
             self._model.eval()
         if self._dicts is None:
             self._dicts = load_gene_dicts(self.reference_dir)
@@ -318,7 +327,10 @@ class GeneformerAdapter:
             input_ids, attn = self._pad_batch(sequences[start:start + self.batch_size])
             with torch.no_grad():
                 emb = self._forward_pool(input_ids, attn)
-            chunks.append(emb.detach().to(torch.float64).cpu().numpy())
+            # MPS has no float64 at all: move to CPU first, THEN cast (a
+            # combined .to(device, dtype) converts on the source device first
+            # and raises "Undefined type Double" on MPS).
+            chunks.append(emb.detach().cpu().to(torch.float64).numpy())
         return np.concatenate(chunks, axis=0)
 
     def predict_proba(self, X, var_names=None, obs_names=None) -> np.ndarray:
@@ -352,7 +364,8 @@ class GeneformerAdapter:
             chunks.append(self._head(feats))
         logits = torch.cat(chunks, dim=0)
         probs = torch.softmax(logits, dim=1)
-        return probs.detach().to(torch.float64).cpu().numpy()
+        # MPS has no float64: move to CPU first, THEN cast (see embed()).
+        return probs.detach().cpu().to(torch.float64).numpy()
 
     def finetune(self, X, y, var_names=None, *, variant: str = "head",
                  n_layers: int = 4, epochs: int = 10, lr: Optional[float] = None,

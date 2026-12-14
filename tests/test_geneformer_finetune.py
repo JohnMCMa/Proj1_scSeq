@@ -218,3 +218,35 @@ class TestFinetuneLadder:
         probs = ad.predict_proba(X, var_names=gene_ids)
         assert (probs.max(axis=0) > 0.0).all()
 
+
+class TestMpsAttentionDropout:
+    """MPS train-mode regression (WRITUP failure case, 2026-12-13 calibration).
+
+    torch's SDPA backend raises ``NotImplementedError: scaled_dot_product_attention
+    for MPS does not support dropout`` — the G2/G3 fine-tune rows run the
+    backbone in train mode (attention dropout ON), so MPS must load the
+    ``eager`` attention path. The adapter pins ``attn_implementation="eager"``
+    for MPS devices; these tests pin both the mechanism and the symptom.
+    Skipped where MPS is unavailable (CI Linux runners).
+    """
+
+    def test_mps_adapter_loads_eager_attention(self, gene_ids):
+        if not torch.backends.mps.is_available():
+            pytest.skip("MPS not available")
+        ad = GeneformerAdapter(device="mps")
+        ad.fit(np.zeros((1, len(gene_ids))), var_names=gene_ids)
+        assert ad._model.config._attn_implementation == "eager"
+
+    def test_train_mode_forward_on_mps(self, tiny, gene_ids):
+        if not torch.backends.mps.is_available():
+            pytest.skip("MPS not available")
+        X, y = tiny
+        ad = GeneformerAdapter(device="mps", seed=SEED)
+        # The symptom the fix addresses: a train-mode backbone forward with
+        # attention dropout must not raise on MPS.
+        ad.finetune(X, y, var_names=gene_ids, variant="partial",
+                    n_layers=2, epochs=1)
+        probs = ad.predict_proba(X, var_names=gene_ids)
+        assert probs.shape == (48, 4)
+        assert np.isfinite(probs).all()
+

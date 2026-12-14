@@ -1,6 +1,7 @@
 # Geneformer light fine-tune ladder — spec v1 (2026-12-13)
 
-Status: **v1 draft — execution gated on user approval.** This spec answers the
+Status: **v1.1 — calibration done (2026-12-13); execution pending (user-launched).**
+This spec answers the
 project's headline question for the foundation-model arm: how much
 protein-defined immune structure does a *lightly fine-tuned* RNA-only
 foundation model recover, compared with the from-scratch scVI/totalVI anchors?
@@ -149,12 +150,31 @@ Mirroring `FINETUNE_PLAN.md` §11's style and thresholds:
 
 ## 7. Compute budget
 
-Calibration step first (P0 analogue, `scripts/calibrate_mps.py` discipline):
-one tiny fine-tune (300 cells, 1 seed, CPU and MPS) to measure per-epoch wall
-time for each variant, then extrapolate to 1,565 cells × 10 epochs × 5 seeds ×
-3 rows. **Budget table filled after calibration — see §7.1.**
+Calibration done (`scripts/calibrate_gf.py`, 2026-12-13; 300 cells × 191
+genes, 10 epochs, both devices; `.venv-ml` torch 2.15.0):
 
-< budget-table >
+| Row | Variant | CPU s/epoch | MPS s/epoch | Extrapolated row (5 seeds, CPU) |
+|---|---|---|---|---|
+| G1 | head | 0.124 | 0.082 | 38 s |
+| G2 | partial | 3.134 | 0.843 | 818 s (~14 min) |
+| G3 | full | 6.316 | 1.335 | 1,648 s (~27 min) |
+
+**Total real-run budget: ~42 min on CPU** (G0 zero-shot ~35 s + the three
+rows), i.e. minutes, not hours — the 191-gene token space is ~1/8 of a
+3' cell's typical transcriptome length, so every forward is cheap. The MPS
+column is recorded for completeness; **the real run uses CPU** (see the
+resolved MPS-determinism risk in §9: the `full` variant drifts run-to-run on
+MPS, and the pre-registered rule says CPU is the default when calibration
+shows drift). Peak RSS: ~1.1 GB (head) / ~2.3 GB (partial) / ~4.3 GB (full)
+— all comfortably within the Mac's memory.
+
+**Device decision (pre-registered rule fired):** `scripts/calibrate_gf.py`
+measured max |Δprobs| between two same-seed `full` fine-tunes on MPS =
+**1.0e-3** (head/partial were bit-identical; the drift is in the all-layer
+backward — embedding-gradient atomics on MPS). Per §9's pre-registered rule
+("CPU default for the real run if MPS shows run-to-run drift"), the real run
+uses `--device cpu`. The driver's `--device auto` resolves to MPS when
+available, so the launch command must pass `--device cpu` explicitly.
 
 ## 8. Implementation spec
 
@@ -201,8 +221,13 @@ time for each variant, then extrapolate to 1,565 cells × 10 epochs × 5 seeds �
   CE first (matches the LogReg rows' treatment); class-weighted CE is a future
   variant if criterion 2/3 come back negative on rare recall.
 - **OOV genes:** 189/191 task space (IGHD/IGHM) — identical to G0; no action.
-- **MPS determinism:** CPU default for the real run if MPS shows run-to-run
-  drift in calibration; the device is labelled in the JSON either way.
+- **MPS determinism — RESOLVED (2026-12-13, calibration):** the pre-registered
+  rule fired. `scripts/calibrate_gf.py` measured max |Δprobs| = 1.0e-3 between
+  two same-seed `full` fine-tunes on MPS (head/partial bit-identical; the drift
+  is the all-layer backward's embedding-gradient atomics). Per the rule, **the
+  real run uses `--device cpu`** (the driver's `--device auto` resolves to MPS
+  when available, so the flag must be explicit). CPU is also the deterministic
+  reference: the pinned tests and the committed 0.818 zero-shot row are CPU.
 - **CLS-wrapped layout** (official `create_dataset`): future variant row
   (layout + freeze would change together — out of the single-variable ladder).
 

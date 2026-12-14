@@ -29,8 +29,10 @@ researcher's — see the WRITUP placeholder.
 - **Headline RNA-only arm is scVI; Geneformer zero-shot now has a first row (2026-12-13).**
   The headline comparison is scVI (RNA-only VAE) vs totalVI; the Geneformer V2-104M
   zero-shot embedding row (0.818 ± 0.038 macro-F1, 5 seeds) is run and recorded in
-  `docs/WRITUP.md` — the scientific narrative is the researcher's. scGPT zero-shot and the
-  Geneformer light fine-tune remain planned (see `docs/FINETUNE_PLAN.md`).
+  `docs/WRITUP.md` — the scientific narrative is the researcher's. The Geneformer
+  light fine-tune ladder (G0–G3) is **implemented + calibrated** (budget ~42 min,
+  CPU; `docs/GF_FINETUNE_SPEC.md`), execution pending; scGPT zero-shot remains planned
+  (see `docs/FINETUNE_PLAN.md`).
 - **Cross-study transfer run + transcribed (2026-12-11), but the scVI arm is a negative
   result.** The R0a–R12 row matrix is in [`docs/TRANSFER_RESULTS.md`](docs/TRANSFER_RESULTS.md);
   no scVI fine-tune variant beats its from-scratch anchor (Q1 = "no"). The Q1–Q5 scientific
@@ -52,9 +54,9 @@ researcher's — see the WRITUP placeholder.
 
 ## What this does
 
-Evaluates how much **protein-defined immune cell structure** an **RNA-only embedding** recovers, compared with **totalVI** (which uses both RNA + ADT). The headline RNA-only arms so far: **scVI** (RNA-only VAE) and **Geneformer V2-104M zero-shot** (first row 2026-12-13); **scGPT** and the Geneformer light fine-tune remain planned (see `docs/FINETUNE_PLAN.md`). Key questions:
+Evaluates how much **protein-defined immune cell structure** an **RNA-only embedding** recovers, compared with **totalVI** (which uses both RNA + ADT). The headline RNA-only arms so far: **scVI** (RNA-only VAE) and **Geneformer V2-104M zero-shot** (first row 2026-12-13); the Geneformer light fine-tune ladder (G0–G3) is **implemented + calibrated** (`docs/GF_FINETUNE_SPEC.md`), execution pending; scGPT remains planned (see `docs/FINETUNE_PLAN.md`). Key questions:
 
-1. Can RNA-only embeddings recover CD4/CD8, naive/memory, NK, B-cell labels gated from protein? (scVI + Geneformer zero-shot run; scGPT/fine-tune planned.)
+1. Can RNA-only embeddings recover CD4/CD8, naive/memory, NK, B-cell labels gated from protein? (scVI + Geneformer zero-shot run; Geneformer fine-tune calibrated, pending; scGPT planned.)
 2. How much better/worse is this vs totalVI's multimodal latent space?
 3. Does the embedding transfer across studies (CELLxGENE → Hao 2021)?
 4. Can embedding-derived cell states in CAR-T products (GSE151511) relate to clinical response?
@@ -94,6 +96,9 @@ python3.12 -m venv .venv-ml && ./.venv-ml/bin/pip install -e ".[dev]" scvi-tools
 
 # 4. Cross-study transfer row matrix (long; user-launched — see AGENTS.md)
 ./.venv-ml/bin/python scripts/run_transfer.py --rows all --seeds 5 --device mps
+
+# 5. Geneformer fine-tune ladder G0–G3 (~42 min on CPU; user-launched)
+./.venv-ml/bin/python scripts/run_gf_finetune.py --seeds 5 --device cpu
 ```
 
 `environment.yml` (conda) and `Dockerfile` exist for a containerised run but are
@@ -112,22 +117,24 @@ src/scseqfm/
   data.py          # dataset manifest loader + checksum verification
   config.py        # project-wide constants (SEED, POSTERIOR_THRESHOLD)
   models/vi.py     # SCVI/totalVI adapter (scvi-tools)
-  models/geneformer.py  # Geneformer V2-104M zero-shot adapter (frozen BERT); scGPT planned
+  models/geneformer.py  # Geneformer V2-104M adapter (zero-shot + G0–G3 fine-tune ladder); scGPT planned
   tokenize.py       # deterministic port of the official Geneformer tokenizer (rank encoding)
 
 tests/
   golden/          # committed regression fixtures (synthetic + real-data subset)
-  test_*.py        # pytest suite (170 in .venv py3.9; 220 in .venv-ml py3.12)
+  test_*.py        # pytest suite (170 in .venv py3.9; 237 in .venv-ml py3.12)
 
 scripts/
   make_golden.py / make_golden_subset.py   # regenerate golden fixtures
   run_evaluation.py / run_transfer.py      # evaluation drivers (donor split / row matrix)
+  run_gf_finetune.py / calibrate_gf.py    # Geneformer G0–G3 ladder + calibration
   lock_dataset.py / fetch_dataset.py        # data provenance + checksum locking
   parse_antibody_panel.py / verify_suspension.py / calibrate_mps.py / ingest.py
+  transcribe_transfer.py / fix_stale_seeds.py  # P5 transcription + stale-seed cleanup
 
 main.nf / modules.nf / nextflow.config    # Nextflow pipeline (skeleton — see note below)
 data/manifests/datasets.lock.yaml          # reproducibility source of truth (committed)
-docs/                                      # AI_USAGE.md, DATA.md, WRITUP.md, FINETUNE_PLAN.md
+docs/                                      # AI_USAGE.md, DATA.md, WRITUP.md, FINETUNE_PLAN.md, GF_FINETUNE_SPEC.md, TRANSFER_RESULTS.md
 .github/workflows/ci.yml                    # pytest matrix (py3.9 ubuntu-24.04 / py3.11)
 ```
 
@@ -136,7 +143,7 @@ docs/                                      # AI_USAGE.md, DATA.md, WRITUP.md, FI
 - **Splits:** donor-grouped (no donor leakage) + leave-one-study-out (no batch leakage). See `src/scseqfm/splits.py`.
 - **Metrics:** macro-F1, rare-type recall (support ≤ 50), expected calibration error, Brier score. See `src/scseqfm/metrics.py`.
 - **Baselines (implemented):** scVI/totalVI latent + logistic regression (`src/scseqfm/models/vi.py`); GMM protein gating (`src/scseqfm/gating.py`). CellTypist marker classifier is planned, not yet implemented.
-- **Foundation models:** Geneformer V2-104M **zero-shot embedding row is implemented and first-run** (0.818 ± 0.038 macro-F1, 5 seeds — `src/scseqfm/models/geneformer.py`, deterministic on CPU); the light fine-tune ladder and scGPT zero-shot remain planned — see `docs/FINETUNE_PLAN.md`.
+- **Foundation models:** Geneformer V2-104M **zero-shot embedding row is implemented and first-run** (0.818 ± 0.038 macro-F1, 5 seeds — `src/scseqfm/models/geneformer.py`, deterministic on CPU); the light fine-tune ladder (G0–G3) is **implemented + calibrated** (budget ~42 min, CPU — `scripts/run_gf_finetune.py`, `docs/GF_FINETUNE_SPEC.md`), execution pending; scGPT zero-shot remains planned — see `docs/FINETUNE_PLAN.md`.
 - **Harmonization:** all datasets mapped to Ensembl IDs via one table; shared gene space reported; key immunology markers audited for dropout.
 
 ## CI
