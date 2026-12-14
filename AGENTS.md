@@ -16,7 +16,7 @@ reference: Hao et al. 2021 multimodal PBMC (GSE164378). See `README.md`
 Rewrite this block **in place** as phases complete (it is the fast path for a
 resuming session; the durable record is `docs/FINETUNE_PLAN.md` §11 + `docs/WRITUP.md`).
 
-- **Done & pushed (origin/main @ `57f1318`, 2026-12-12):** fine-tuning plan v1; P0; P1a
+- **Done & pushed (origin/main @ `a563816`, 2026-12-13):** fine-tuning plan v1; P0; P1a
   (`VIAdapter.pretrain/finetune/embed`, `32f99f1`); P1b (`label_maps.py` +
   tests, cross-corpus golden fixtures + `tests/test_cross_subset.py`, the
   `run_transfer.py` row-matrix driver); **totalVI batch-invariance** (assistant
